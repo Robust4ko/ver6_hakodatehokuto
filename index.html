@@ -7145,6 +7145,75 @@
 
 
 
+    /* 研究参加の説明は、訓練の案内より前に確認する。通常の避難には表示しない。 */
+    #training-consent-dialog {
+      width: min(520px, calc(100% - 24px));
+      max-height: calc(100dvh - 24px);
+      box-sizing: border-box; padding: 0; overflow: hidden;
+      border: 0; border-radius: 22px; background: #fff; color: #20372d;
+      box-shadow: 0 20px 64px rgba(9, 36, 28, .3);
+    }
+    #training-consent-dialog[open] { display: flex; flex-direction: column; }
+    #training-consent-dialog::backdrop { background: rgba(7, 30, 42, .7); }
+    .training-consent-header { flex-shrink: 0; padding: 24px 24px 18px; background: #eef7f2; }
+    .training-consent-kicker { margin: 0 0 7px; font-size: .76rem; font-weight: 700; color: #087f5b; }
+    #training-consent-title { margin: 0; font-size: 1.35rem; line-height: 1.4; }
+    .training-consent-lead { margin: 10px 0 0; font-size: .88rem; line-height: 1.65; color: #486054; }
+    .training-consent-body { min-height: 0; display: flex; flex-direction: column; padding: 18px 24px; overflow: hidden; }
+    #training-consent-open {
+      display: flex; flex-shrink: 0; align-items: center; justify-content: space-between; gap: 12px;
+      width: 100%; min-height: 54px; padding: 12px 14px;
+      border: 1px solid #b6d5c6; border-radius: 12px;
+      background: #fff; color: #126147; font: inherit; font-size: .9rem; font-weight: 700;
+      text-align: left; cursor: pointer;
+    }
+    #training-consent-read-status { flex-shrink: 0; font-size: .73rem; color: #66786e; }
+    #training-consent-open[data-read="true"] { border-color: #087f5b; background: #f1faf5; }
+    #training-consent-open[data-read="true"] #training-consent-read-status { color: #087f5b; }
+    #training-consent-document {
+      min-height: 0; max-height: min(32dvh, 300px); overflow-y: auto; overscroll-behavior: contain;
+      margin-top: 12px; padding: 4px 15px 14px;
+      border: 1px solid #d9e4de; border-radius: 12px; background: #fafcfb;
+      font-size: .82rem; line-height: 1.75; overflow-wrap: anywhere;
+    }
+    #training-consent-document[hidden] { display: none; }
+    #training-consent-document h3 { margin: 16px 0 5px; font-size: .86rem; color: #174d38; }
+    #training-consent-document p { margin: 0 0 10px; }
+    #training-consent-document ul { margin: 0 0 10px; padding-left: 1.35em; }
+    .training-consent-footer { flex-shrink: 0; padding: 15px 24px 20px; border-top: 1px solid #e5ece8; background: #fff; }
+    #training-consent-hint { margin: 0 0 10px; font-size: .77rem; line-height: 1.5; color: #5d7165; }
+    .training-consent-check { display: flex; align-items: flex-start; gap: 10px; font-size: .85rem; line-height: 1.6; cursor: pointer; }
+    .training-consent-check:has(input:disabled) { color: #7b8880; cursor: default; }
+    #training-consent-check { flex-shrink: 0; width: 19px; height: 19px; margin: 3px 0 0; accent-color: #087f5b; }
+    .training-consent-actions { display: grid; gap: 8px; margin-top: 15px; }
+    .training-consent-actions button { width: 100%; min-height: 47px; padding: 10px 14px; border-radius: 12px; font: inherit; font-size: .9rem; font-weight: 700; cursor: pointer; }
+    #training-consent-agree { border: 0; background: #087f5b; color: #fff; }
+    #training-consent-agree:disabled { background: #e2e9e5; color: #748278; cursor: not-allowed; }
+    #training-consent-decline { border: 1px solid #d6e0da; background: #fff; color: #486054; }
+    #training-consent-dialog :focus-visible { outline: 3px solid #e4b000; outline-offset: 2px; }
+    @media (max-width: 480px) {
+      .training-consent-header { padding: 20px 18px 15px; }
+      #training-consent-title { font-size: 1.22rem; }
+      .training-consent-body { padding: 14px 18px; }
+      .training-consent-footer { padding: 13px 18px 16px; }
+    }
+
+    @media (max-height: 700px) {
+      .training-consent-header { padding: 13px 16px 12px; }
+      .training-consent-kicker { margin-bottom: 4px; font-size: .7rem; }
+      #training-consent-title { font-size: 1.1rem; }
+      #training-consent-dialog.is-reading .training-consent-lead { display: none; }
+      .training-consent-body { padding: 10px 16px; }
+      #training-consent-open { min-height: 44px; padding: 9px 11px; font-size: .8rem; }
+      #training-consent-read-status { font-size: .67rem; }
+      #training-consent-document { max-height: 40dvh; margin-top: 9px; }
+      .training-consent-footer { padding: 10px 16px 12px; }
+      #training-consent-hint { font-size: .72rem; margin-bottom: 7px; }
+      .training-consent-check { font-size: .78rem; }
+      .training-consent-actions { grid-template-columns: 1fr 1fr; gap: 7px; margin-top: 10px; }
+      .training-consent-actions button { min-height: 46px; font-size: .78rem; padding: 8px; }
+    }
+
     /* 避難訓練を始める前に、全体の流れを短く示す案内 */
     #training-intro-dialog {
       width: min(520px, calc(100% - 24px));
@@ -7770,6 +7839,55 @@
 
 
 
+
+  <!-- 避難訓練の研究参加説明。同意はページ内だけで保持し、各訓練の開始前に確認する。 -->
+  <dialog id="training-consent-dialog" aria-labelledby="training-consent-title" aria-describedby="training-consent-lead">
+    <div class="training-consent-header">
+      <p class="training-consent-kicker" data-consent-ja="研究へのご協力のお願い" data-consent-en="Research participation">研究へのご協力のお願い</p>
+      <h2 id="training-consent-title" tabindex="-1" data-consent-ja="訓練前にご確認ください" data-consent-en="Before you start">訓練前にご確認ください</h2>
+      <p id="training-consent-lead" class="training-consent-lead" data-consent-ja="この避難訓練では、移動の記録とアンケートを研究に利用します。参加は任意です。" data-consent-en="This drill collects GPS records and survey answers for research. Participation is voluntary.">この避難訓練では、移動の記録とアンケートを研究に利用します。参加は任意です。</p>
+    </div>
+    <div class="training-consent-body">
+      <button id="training-consent-open" type="button" aria-expanded="false" aria-controls="training-consent-document">
+        <span data-consent-ja="研究内容とデータの扱いを確認" data-consent-en="Read about the research and your data">研究内容とデータの扱いを確認</span>
+        <span id="training-consent-read-status">未確認</span>
+      </button>
+      <div id="training-consent-document" role="region" aria-label="研究内容とデータの扱い" tabindex="0" hidden>
+        <h3 data-consent-ja="研究の目的" data-consent-en="Purpose">研究の目的</h3>
+        <p data-consent-ja="研究名：防災ロバストコンパクトシティの構築" data-consent-en="Research title: Development of a Disaster-Resilient Robust Compact City">研究名：防災ロバストコンパクトシティの構築</p>
+        <p data-consent-ja="北海道大学 都市地域デザイン学研究室では、土地勘のない方にも分かりやすい津波避難支援を目指し、「逃げるーと」の使いやすさや避難行動を調べています。記録と回答は、その分析と改善に利用します。" data-consent-en="The Urban and Regional Design Laboratory at Hokkaido University studies how NigeRoute supports tsunami evacuation, particularly for visitors unfamiliar with the area. Records and answers will be used to analyse evacuation behaviour and improve the app.">北海道大学 都市地域デザイン学研究室では、土地勘のない方にも分かりやすい津波避難支援を目指し、「逃げるーと」の使いやすさや避難行動を調べています。記録と回答は、その分析と改善に利用します。</p>
+        <h3 data-consent-ja="記録・収集する情報" data-consent-en="Information collected">記録・収集する情報</h3>
+        <p data-consent-ja="同意後、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。" data-consent-en="After you agree, your current location is used to find a route. Research GPS recording runs only from “Start evacuation drill” to “Finish drill.” Location permission on your device is also required.">同意後、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。</p>
+        <p data-consent-ja="位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、５問のアンケート回答を扱います。" data-consent-en="Data include latitude and longitude, timestamps, location accuracy, altitude, heading and speed when available, route, distance, duration, drill ID, an authentication identifier, and answers to the five-question survey.">位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、５問のアンケート回答を扱います。</p>
+        <p data-consent-ja="訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。" data-consent-en="After the drill, tapping Save sends the GPS record and your answers over the internet to the research database (Supabase). You can also skip the survey and save only your GPS record.">訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。</p>
+        <h3 data-consent-ja="個人情報の取扱い" data-consent-en="Privacy and personal data">個人情報の取扱い</h3>
+        <p data-consent-ja="取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。" data-consent-en="The research team manages your GPS records and survey answers and uses them within the scope of this study. GPS locations and timestamps may reveal your movements, so these data are handled with care for your privacy. When publishing research findings, we will take care to avoid identifying individuals and will aggregate or process the data as needed.">取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。</p>
+        <h3 data-consent-ja="参加は任意です" data-consent-en="Participation is voluntary">参加は任意です</h3>
+        <p data-consent-ja="参加しない、途中でやめる、アンケートに答えないことによる不利益はありません。同意しなくても、通常の避難・観光マップ等は利用できます。" data-consent-en="There is no disadvantage if you decline, stop the drill or skip the survey. You can still use the regular evacuation and tourism map features without agreeing to research participation.">参加しない、途中でやめる、アンケートに答えないことによる不利益はありません。同意しなくても、通常の避難・観光マップ等は利用できます。</p>
+        <p data-consent-ja="保存前の記録は、保存ボタンを押さずにページを閉じると研究用データベースへ送信されません。保存後の同意撤回や研究利用の中止は、実験担当者に訓練番号を伝えてご相談ください。" data-consent-en="Before saving, closing this page without tapping Save does not send the record to the research database. After saving, contact the experiment staff with your drill ID to request withdrawal or removal from further research use.">保存前の記録は、保存ボタンを押さずにページを閉じると研究用データベースへ送信されません。保存後の同意撤回や研究利用の中止は、実験担当者に訓練番号を伝えてご相談ください。</p>
+        <h3 data-consent-ja="安全に歩くために" data-consent-en="Walking safely">安全に歩くために</h3>
+        <p data-consent-ja="実際の災害時に行う訓練ではありません。走らず、画面の操作や詳しい確認は安全な場所に立ち止まって行ってください。" data-consent-en="This drill is for use outside an actual emergency. Do not run. Stop in a safe place to operate or closely check the screen.">実際の災害時に行う訓練ではありません。走らず、画面の操作や詳しい確認は安全な場所に立ち止まって行ってください。</p>
+        <p data-consent-ja="体調不良や不安があれば中止してください。悪天候や実際の災害・警報発表時は訓練をやめ、自治体や施設管理者の案内に従って安全を確保してください。参加による学習効果や実災害時の安全を保証するものではありません。" data-consent-en="Stop if you feel unwell or anxious. In bad weather or during an actual disaster or warning, stop the drill and follow local authorities or facility staff to stay safe. Participation does not guarantee learning outcomes or safety in a real disaster.">体調不良や不安があれば中止してください。悪天候や実際の災害・警報発表時は訓練をやめ、自治体や施設管理者の案内に従って安全を確保してください。参加による学習効果や実災害時の安全を保証するものではありません。</p>
+        <h3 data-consent-ja="お問い合わせ・同意撤回" data-consent-en="Questions and withdrawal">お問い合わせ・同意撤回</h3>
+        <p><span data-consent-ja="北海道大学大学院 工学院" data-consent-en="Graduate School of Engineering, Hokkaido University">北海道大学大学院 工学院</span><br><span data-consent-ja="建築都市空間デザイン専攻" data-consent-en="Division of Architectural and Urban Spatial Design">建築都市空間デザイン専攻</span><br><span data-consent-ja="空間計画講座" data-consent-en="Spatial Planning Group">空間計画講座</span></p>
+        <p><span data-consent-ja="都市地域デザイン学研究室" data-consent-en="Urban and Regional Design Laboratory">都市地域デザイン学研究室</span><br><span data-consent-ja="ロバスト防災研究担当" data-consent-en="Robust Disaster Prevention Research Team">ロバスト防災研究担当</span></p>
+        <p><a href="tel:0117066243">011-706-6243</a><br><a href="https://www.eng.hokudai.ac.jp/labo/ur-design" target="_blank" rel="noopener noreferrer">https://www.eng.hokudai.ac.jp/labo/ur-design</a></p>
+        
+        <p id="training-consent-document-end">説明は以上です。</p>
+      </div>
+    </div>
+    <div class="training-consent-footer">
+      <p id="training-consent-hint" role="status" aria-live="polite">説明を開いて、最後まで確認してください。</p>
+      <label class="training-consent-check">
+        <input id="training-consent-check" type="checkbox" disabled>
+        <span data-consent-ja="説明を確認し、GPS記録と回答の研究利用に同意します。" data-consent-en="I have reviewed the explanation and agree to the research use of my GPS record and survey answers.">説明を確認し、GPS記録と回答の研究利用に同意します。</span>
+      </label>
+      <div class="training-consent-actions">
+        <button id="training-consent-agree" type="button" disabled data-consent-ja="同意して訓練へ進む" data-consent-en="Agree and continue">同意して訓練へ進む</button>
+        <button id="training-consent-decline" type="button" data-consent-ja="同意せず戻る" data-consent-en="Decline and go back">同意せず戻る</button>
+      </div>
+    </div>
+  </dialog>
 
   <!-- 避難訓練を選んだ人だけに表示する、開始前の3ステップ案内 -->
   <dialog id="training-intro-dialog" aria-labelledby="training-intro-title">
@@ -10691,7 +10809,7 @@
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261027-2"></script>
- <script src="./map_eva.js?v=20261028-6"></script>
+ <script src="./map_eva.js?v=20261104-1"></script>
 
 
 
@@ -10819,6 +10937,106 @@
 
 
 
+
+  <script>
+    // 同意は自動で再利用しない。説明の末尾確認とチェックの両方が必要。
+    (() => {
+      const dialog = document.getElementById("training-consent-dialog");
+      const documentArea = document.getElementById("training-consent-document");
+      const openButton = document.getElementById("training-consent-open");
+      const checkbox = document.getElementById("training-consent-check");
+      const agreeButton = document.getElementById("training-consent-agree");
+      const hint = document.getElementById("training-consent-hint");
+      const status = document.getElementById("training-consent-read-status");
+      const version = "2026-11-05.v2";
+      let acceptedRecord = null;
+      let readToEnd = false;
+      let continueAfterConsent = null;
+      const isEnglish = () => document.documentElement.lang === "en";
+      const text = (ja, en) => isEnglish() ? en : ja;
+      const close = () => {
+        if (typeof dialog.close === "function") dialog.close();
+        else dialog.removeAttribute("open");
+      };
+      const update = () => {
+        checkbox.disabled = !readToEnd;
+        agreeButton.disabled = !readToEnd || !checkbox.checked;
+        openButton.dataset.read = String(readToEnd);
+        status.textContent = readToEnd ? text("確認済み", "Reviewed") : text("未確認", "Not reviewed");
+        hint.textContent = readToEnd
+          ? text("内容に同意する場合は、チェックしてお進みください。", "If you agree, tick the box to continue.")
+          : documentArea.hidden
+            ? text("説明を開いて、最後まで確認してください。", "Open and review the full explanation.")
+            : text("説明欄を最後までスクロールしてご確認ください。", "Scroll to the end of the explanation to review it.");
+      };
+      const checkEnd = () => {
+        if (documentArea.hidden || !dialog.open || documentArea.clientHeight < 1) return;
+        if (documentArea.scrollTop + documentArea.clientHeight >= documentArea.scrollHeight - 4) {
+          readToEnd = true;
+          update();
+        }
+      };
+      const decline = () => {
+        continueAfterConsent = null;
+        close();
+        const welcome = document.getElementById("welcome-dialog");
+        if (welcome && !welcome.open) {
+          if (typeof welcome.showModal === "function") welcome.showModal();
+          else welcome.setAttribute("open", "");
+        }
+        document.getElementById("welcome-title")?.focus();
+      };
+      window.trainingResearchConsent = {
+        isAccepted: () => acceptedRecord !== null,
+        getRecord: () => acceptedRecord,
+        request(callback, { reset = false } = {}) {
+          if (dialog.open) return;
+          if (reset) acceptedRecord = null;
+          continueAfterConsent = callback;
+          readToEnd = false;
+          checkbox.checked = false;
+          documentArea.hidden = true;
+          dialog.classList.remove("is-reading");
+          documentArea.scrollTop = 0;
+          openButton.setAttribute("aria-expanded", "false");
+          dialog.querySelectorAll("[data-consent-ja]").forEach(element => {
+            element.textContent = element.getAttribute(isEnglish() ? "data-consent-en" : "data-consent-ja");
+          });
+          documentArea.setAttribute("aria-label", text("研究内容とデータの扱い", "Research and data use"));
+          document.getElementById("training-consent-document-end").textContent = text("説明は以上です。", "End of explanation.");
+          update();
+          const welcome = document.getElementById("welcome-dialog");
+          if (welcome?.open) welcome.close();
+          if (typeof dialog.showModal === "function") dialog.showModal();
+          else dialog.setAttribute("open", "");
+          window.requestAnimationFrame(() => document.getElementById("training-consent-title")?.focus());
+        }
+      };
+      openButton.addEventListener("click", () => {
+        documentArea.hidden = !documentArea.hidden;
+        dialog.classList.toggle("is-reading", !documentArea.hidden);
+        openButton.setAttribute("aria-expanded", String(!documentArea.hidden));
+        update();
+        if (!documentArea.hidden) window.requestAnimationFrame(() => {
+          documentArea.focus();
+          checkEnd();
+        });
+      });
+      documentArea.addEventListener("scroll", checkEnd, { passive: true });
+      window.addEventListener("resize", checkEnd);
+      checkbox.addEventListener("change", update);
+      agreeButton.addEventListener("click", () => {
+        if (!readToEnd || !checkbox.checked) return;
+        acceptedRecord = Object.freeze({ version, acceptedAt: new Date().toISOString(), language: isEnglish() ? "en" : "ja" });
+        const next = continueAfterConsent;
+        continueAfterConsent = null;
+        close();
+        if (typeof next === "function") next();
+      });
+      document.getElementById("training-consent-decline").addEventListener("click", decline);
+      dialog.addEventListener("cancel", event => { event.preventDefault(); decline(); });
+    })();
+  </script>
 
   <script>
     // 避難訓練ボタンから直接地図へ移らず、先に全体の流れを示す。
@@ -11121,10 +11339,12 @@
       trainingButton.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
-        setIntroLanguage();
         closeDialog(welcomeDialog);
-        openDialog(introDialog);
-        window.requestAnimationFrame(() => introTitle?.focus());
+        window.trainingResearchConsent.request(() => {
+          setIntroLanguage();
+          openDialog(introDialog);
+          window.requestAnimationFrame(() => introTitle?.focus());
+        }, { reset: typeof isGpsTrainingActive !== "function" || !isGpsTrainingActive() });
       }, true);
 
 

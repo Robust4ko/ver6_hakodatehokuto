@@ -87,6 +87,7 @@ let lastDurationText = null;
 let gpsTrainingWatchId = null;
 let gpsTrainingTimerId = null;
 let gpsTrainingStartedAt = null;
+let gpsTrainingSessionConsent = null; // この訓練で確認した説明の版・同意日時（ページ内だけで保持）。
 let gpsTrainingStoppedAt = null;
 let gpsTrainingPoints = [];
 let gpsTrainingDistanceMeters = 0;
@@ -3838,6 +3839,15 @@ function createGpsTrainingSessionId(timestamp) {
 
 
 
+// 研究用のGPS記録・訓練への入口を同意画面で保護する。
+function ensureGpsTrainingResearchConsent(onAccepted, forNewTraining = false) {
+  const consent = window.trainingResearchConsent;
+  if (consent?.isAccepted() &&
+      (!forNewTraining || consent.getRecord() !== gpsTrainingSessionConsent)) return true;
+  consent?.request(onAccepted, { reset: forNewTraining });
+  return false;
+}
+
 function startGpsTraining() {
   if (!latestDestination || gpsTrainingRoutePath.length < 2) {
     setGpsTrainingStatus("gps_training_select_route");
@@ -3848,6 +3858,7 @@ function startGpsTraining() {
     return;
   }
   if (isGpsTrainingActive()) return;
+  if (!ensureGpsTrainingResearchConsent(startGpsTraining, true)) return;
 
 
 
@@ -3873,6 +3884,7 @@ function startGpsTraining() {
   gpsTrainingStartedAt = Date.now();
   gpsTrainingStoppedAt = null;
   gpsTrainingSessionId = createGpsTrainingSessionId(gpsTrainingStartedAt);
+  gpsTrainingSessionConsent = window.trainingResearchConsent.getRecord();
   gpsTrainingDatabaseState = "idle";
   gpsTrainingRerouteSampleCount = 0;
   gpsTrainingLastRerouteAt = 0;
@@ -3926,6 +3938,7 @@ function startGpsTraining() {
 
 function prepareGpsTrainingDemoScenario() {
   if (!IS_TRAINING_DEMO_VIEW || isGpsTrainingActive()) return;
+  if (!ensureGpsTrainingResearchConsent(prepareGpsTrainingDemoScenario)) return;
   if (!map) {
     displayMessage(LANG === "ja" ? "地図を読み込み中です。少し待ってからもう一度押してください。" : "The map is still loading. Please try again shortly.");
     return;
@@ -3947,6 +3960,7 @@ function startGpsTrainingDemo() {
     if (!latestDestination || gpsTrainingRoutePath.length < 2) setGpsTrainingStatus("gps_training_select_route");
     return;
   }
+  if (!ensureGpsTrainingResearchConsent(startGpsTrainingDemo, true)) return;
   setAppMode("training");
   clearGpsTrainingMap();
   gpsTrainingPoints = [];
@@ -3954,6 +3968,7 @@ function startGpsTrainingDemo() {
   gpsTrainingStartedAt = Date.now();
   gpsTrainingStoppedAt = null;
   gpsTrainingSessionId = `demo-${createGpsTrainingSessionId(gpsTrainingStartedAt)}`;
+  gpsTrainingSessionConsent = window.trainingResearchConsent.getRecord();
   gpsTrainingDatabaseState = "idle";
   gpsTrainingIsDemo = true;
   gpsTrainingDemoCursor = 0;
@@ -4123,6 +4138,7 @@ async function submitGpsTrainingFeedback(includeAnswers) {
 }
 
 async function uploadGpsTrainingToDatabase(feedback = null) {
+  if (!gpsTrainingSessionConsent) return;
   if (isGpsTrainingActive() || gpsTrainingIsDemo || gpsTrainingPoints.length === 0 ||
       gpsTrainingDatabaseState === "saving" || gpsTrainingDatabaseState === "saved") return;
   if (typeof saveGpsTrainingLog !== "function") {
@@ -5499,6 +5515,7 @@ function updateModeGuidance() {
 function setAppMode(mode) {
   if (reportSubmitState === "sending") return;
   if (isGpsTrainingActive() && mode !== "training") return;
+  if (mode === "training" && !ensureGpsTrainingResearchConsent(() => setAppMode("training"))) return;
   appMode = ["report", "tourism", "training"].includes(mode) ? mode : "evacuation";
   setEvacuationMarkerEmphasisForMode(appMode === "tourism");
   setCommunityReportMarkersVisible(appMode === "report");
