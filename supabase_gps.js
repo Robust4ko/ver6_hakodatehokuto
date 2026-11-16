@@ -41,6 +41,11 @@ async function saveGpsTrainingLog(training) {
   if (error) throw new Error("gps_training_save_rejected");
 }
 
+// 謝金の連絡先。入力値をログや端末の永続領域へ保存しない。
+function isValidGpsTrainingContactEmail(value) {
+  return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
+}
+
 // 避難訓練後の短い選択式アンケートを、GPS記録と同じ訓練番号で保存する。
 async function saveGpsTrainingFeedback(feedback) {
   const idPattern = /^training-\d{14}-[a-z0-9]{6}$/;
@@ -56,15 +61,21 @@ async function saveGpsTrainingFeedback(feedback) {
     throw new Error("invalid_gps_training_feedback");
   }
 
+  const contactEmail = typeof feedback.contactEmail === "string" ? feedback.contactEmail.trim() : null;
+  if (contactEmail && !isValidGpsTrainingContactEmail(contactEmail)) throw new Error("invalid_gps_training_email");
   await ensureCommunitySession();
   const client = getCommunitySupabaseClient();
-  const { error } = await client.rpc("save_gps_training_feedback_v2", {
+  const parameters = {
     p_training_id: feedback.trainingId,
     p_destination_clarity: feedback.destinationClarity,
     p_route_clarity: feedback.routeClarity,
     p_unfamiliar_area_confidence: feedback.unfamiliarAreaConfidence,
     p_anxiety_reduction: feedback.anxietyReduction,
     p_disaster_use_intention: feedback.disasterUseIntention,
-  });
+  };
+  if (contactEmail) parameters.p_email = contactEmail;
+  const { error } = await client.rpc(contactEmail
+    ? "save_gps_training_feedback_with_contact"
+    : "save_gps_training_feedback_v2", parameters);
   if (error) throw new Error("gps_training_feedback_save_rejected");
 }
