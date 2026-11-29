@@ -127,8 +127,6 @@ let gpsTrainingArrivalSnoozeUntil = 0;
 let gpsTrainingDemoTimerId = null;
 let gpsTrainingDemoCursor = 0;
 let gpsTrainingIsDemo = false;
-let gpsTrainingFeedbackAnswers = {};
-let gpsTrainingFeedbackStep = 0;
 
 
 
@@ -385,6 +383,7 @@ const I18N = {
     training_method_self_step: "周囲の案内・標識などを頼りに移動し、到着したら「訓練終了」を押してください。",
     training_method_self_stop: "次の体験に進むか、終了するか選んでください。",
     training_method_setup_required: "保存先の更新が必要です。研究担当者にお知らせください。",
+    training_survey_load_failed: "避難訓練を読み込めませんでした。ページを再読み込みして、もう一度お試しください。",
     gps_training_title: "避難訓練",
     gps_training_description: "避難経路を表示してから訓練を開始してください。移動経路と時間を記録します。",
     gps_training_step_label_route: "1 / 3",
@@ -444,25 +443,8 @@ const I18N = {
     gps_training_arrival_continue: "まだ到着していない",
     training_feedback_title: "アンケートのご協力をお願いします！",
     training_feedback_lead: "あてはまる数字を選んでください。",
-    training_feedback_q_destination: "避難先をすぐに把握できた",
-    training_feedback_q_route: "進む方向や経路を理解できた",
-    training_feedback_q_unfamiliar: "土地勘がなくても避難できると感じた",
-    training_feedback_q_anxiety: "アプリによって避難への不安が軽減した",
-    training_feedback_q_use: "実際の災害時にもこのアプリを使いたい",
-    training_feedback_scale_low: "1　そう思わない",
-    training_feedback_scale_high: "5　そう思う",
-    training_feedback_email_title: "謝金の連絡先（任意）",
     training_feedback_email_label: "メールアドレス",
     training_feedback_email_note: "メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。",
-    training_feedback_save_with_email: "回答・連絡先を保存する",
-    training_feedback_skip_email: "メールを入力せず回答を保存",
-    training_feedback_email_invalid: "受け取れるメールアドレスを正しく入力してください。",
-    training_feedback_saving: "保存しています…",
-    training_feedback_save_failed: "保存できませんでした。入力内容は残っています。通信状況をご確認のうえ、もう一度お試しください。",
-    training_feedback_complete: "回答は以上です",
-    training_feedback_complete_hint: "GPS記録と回答を一緒に保存します。",
-    training_feedback_demo_hint: "画面確認用デモのため、回答は保存されません。",
-    training_feedback_demo_close: "確認を終える",
     training_feedback_save: "記録と回答を保存する",
     training_feedback_skip: "回答せず記録だけ保存",
 
@@ -709,6 +691,7 @@ const I18N = {
     training_method_self_step: "Use signs and information around you. When you arrive, select End training.",
     training_method_self_stop: "Choose another trial or finish.",
     training_method_setup_required: "The database needs an update. Please contact the research team.",
+    training_survey_load_failed: "Could not load the evacuation drill. Reload the page and try again.",
     gps_training_title: "Evacuation training",
     gps_training_description: "Display an evacuation route, then start training. Your route and time will be recorded.",
     gps_training_step_label_route: "1 / 3",
@@ -768,25 +751,8 @@ const I18N = {
     gps_training_arrival_continue: "Not there yet",
     training_feedback_title: "Quick survey",
     training_feedback_lead: "Select the number that best matches your experience.",
-    training_feedback_q_destination: "I could quickly identify the evacuation destination.",
-    training_feedback_q_route: "I could understand the direction and route to follow.",
-    training_feedback_q_unfamiliar: "I felt able to evacuate even without local knowledge.",
-    training_feedback_q_anxiety: "The app reduced my anxiety about evacuation.",
-    training_feedback_q_use: "I would use this app during a real disaster.",
-    training_feedback_scale_low: "1  Strongly disagree",
-    training_feedback_scale_high: "5  Strongly agree",
-    training_feedback_email_title: "Reward contact (optional)",
     training_feedback_email_label: "Email address",
     training_feedback_email_note: "Your email is used only to contact you about and deliver the reward. It is not made public.",
-    training_feedback_save_with_email: "Save answers and contact details",
-    training_feedback_skip_email: "Save answers without an email",
-    training_feedback_email_invalid: "Enter a valid email address where you can receive messages.",
-    training_feedback_saving: "Saving…",
-    training_feedback_save_failed: "Could not save. Your entries are still here. Check your connection and try again.",
-    training_feedback_complete: "All questions answered",
-    training_feedback_complete_hint: "Your GPS log and answers will be saved together.",
-    training_feedback_demo_hint: "This is a preview demo. Your answers will not be saved.",
-    training_feedback_demo_close: "Finish preview",
     training_feedback_save: "Save log and answers",
     training_feedback_skip: "Save only the log",
 
@@ -837,7 +803,7 @@ function setLanguage(lang) {
   LANG = (lang === "en") ? "en" : "ja";
   localStorage.setItem("lang", LANG);
   applyI18nToUI();
-  if (document.getElementById("training-feedback-dialog")?.open) renderGpsTrainingFeedback();
+  if (document.getElementById("training-feedback-dialog")?.open) window.trainingSurvey?.render();
   if (document.getElementById("gps-training-arrival-dialog")?.open) renderGpsTrainingArrivalDialog();
 }
 window.setLanguage = setLanguage;
@@ -3079,11 +3045,15 @@ function chooseGpsTrainingMethod(method) {
 
 function openGpsTrainingMethodDialog(onSelected) {
   if (isGpsTrainingActive()) return;
+  if (!window.trainingSurvey) {
+    window.alert(t("training_survey_load_failed"));
+    return;
+  }
   if (gpsTrainingPoints.length > 0 && gpsTrainingDatabaseState !== "saved") {
     setGpsTrainingStatus("training_method_save_first");
     return;
   }
-  if (window.trainingSurvey && !window.trainingSurvey.hasProfile()) {
+  if (!window.trainingSurvey.hasProfile()) {
     window.trainingSurvey.openProfile(() => openGpsTrainingMethodDialog(onSelected));
     return;
   }
@@ -4107,8 +4077,12 @@ function startGpsTraining() {
     setGpsTrainingStatus("training_method_save_first");
     return;
   }
+  if (!window.trainingSurvey) {
+    setGpsTrainingStatus("training_survey_load_failed");
+    return;
+  }
   if (!ensureGpsTrainingResearchConsent(startGpsTraining, true)) return;
-  if (window.trainingSurvey && !window.trainingSurvey.hasProfile()) {
+  if (!window.trainingSurvey.hasProfile()) {
     window.trainingSurvey.openProfile(startGpsTraining);
     return;
   }
@@ -4146,9 +4120,8 @@ function startGpsTraining() {
   gpsTrainingRerouteInProgress = false;
   gpsTrainingArrivalSampleCount = 0;
   gpsTrainingArrivalSnoozeUntil = 0;
-  resetGpsTrainingFeedback();
   gpsTrainingIsDemo = false;
-  window.trainingSurvey?.beginTrial({
+  window.trainingSurvey.beginTrial({
     id: gpsTrainingSessionId, method: gpsTrainingSessionMethod, isDemo: gpsTrainingIsDemo,
     consent: gpsTrainingSessionConsent,
     destination: latestDestination ? {
@@ -4227,6 +4200,10 @@ function startGpsTrainingDemo() {
     if (!latestDestination || gpsTrainingRoutePath.length < 2) setGpsTrainingStatus("gps_training_select_route");
     return;
   }
+  if (!window.trainingSurvey) {
+    setGpsTrainingStatus("training_survey_load_failed");
+    return;
+  }
   if (!ensureGpsTrainingResearchConsent(startGpsTrainingDemo, true)) return;
   setAppMode("training");
   clearGpsTrainingMap();
@@ -4240,7 +4217,7 @@ function startGpsTrainingDemo() {
   gpsTrainingDatabaseState = "idle";
   gpsTrainingIsDemo = true;
   gpsTrainingSessionMethod = "with_app";
-  window.trainingSurvey?.beginTrial({
+  window.trainingSurvey.beginTrial({
     id: gpsTrainingSessionId, method: gpsTrainingSessionMethod, isDemo: gpsTrainingIsDemo,
     consent: gpsTrainingSessionConsent,
     destination: latestDestination ? {
@@ -4306,7 +4283,7 @@ function stopGpsTraining() {
   setGpsTrainingStatus(wasDemo ? "gps_training_demo_finished"
     : isSelfGuidedGpsTraining() ? "training_method_self_stop" : "gps_training_finished");
   if (isSelfGuidedGpsTraining()) window.setTimeout(openGpsTrainingSelfFinish, 0);
-  else window.setTimeout(() => openGpsTrainingFeedback(true), 0);
+  else window.setTimeout(() => window.trainingSurvey?.openPost(), 0);
 }
 
 
@@ -4323,145 +4300,6 @@ function stopGpsTraining() {
 
 
 
-
-const GPS_TRAINING_FEEDBACK_QUESTIONS = [
-  { id: "destinationClarity", questionKey: "training_feedback_q_destination" },
-  { id: "routeClarity", questionKey: "training_feedback_q_route" },
-  { id: "unfamiliarAreaConfidence", questionKey: "training_feedback_q_unfamiliar" },
-  { id: "anxietyReduction", questionKey: "training_feedback_q_anxiety" },
-  { id: "disasterUseIntention", questionKey: "training_feedback_q_use" },
-];
-const GPS_TRAINING_FEEDBACK_SCALE = [1, 2, 3, 4, 5];
-
-function resetGpsTrainingFeedback() {
-  gpsTrainingFeedbackAnswers = {};
-  gpsTrainingFeedbackStep = 0;
-  const emailInput = document.getElementById("training-feedback-email");
-  if (emailInput) { emailInput.value = ""; emailInput.setCustomValidity(""); }
-  const errorElement = document.getElementById("training-feedback-error");
-  if (errorElement) errorElement.hidden = true;
-}
-
-function renderGpsTrainingFeedback() {
-  if (window.trainingSurvey) { window.trainingSurvey.render(); return; }
-  const questionElement = document.getElementById("training-feedback-question");
-  const optionsElement = document.getElementById("training-feedback-options");
-  const progressBar = document.getElementById("training-feedback-progress-bar");
-  const progressText = document.getElementById("training-feedback-progress-text");
-  const saveButton = document.getElementById("training-feedback-save");
-  const skipButton = document.getElementById("training-feedback-skip");
-  if (!questionElement || !optionsElement || !progressBar || !progressText || !saveButton || !skipButton) return;
-
-  const questionCount = GPS_TRAINING_FEEDBACK_QUESTIONS.length;
-  const isComplete = gpsTrainingFeedbackStep >= questionCount;
-  const visibleStep = isComplete ? questionCount : gpsTrainingFeedbackStep + 1;
-  progressText.textContent = visibleStep + "/" + questionCount;
-  progressBar.style.width = ((visibleStep / questionCount) * 100) + "%";
-  optionsElement.replaceChildren();
-  saveButton.hidden = !isComplete;
-  saveButton.textContent = t(gpsTrainingIsDemo ? "training_feedback_demo_close" : "training_feedback_save");
-  skipButton.hidden = gpsTrainingIsDemo;
-  const contactSection = document.getElementById("training-feedback-contact");
-  if (contactSection) contactSection.hidden = !isComplete || gpsTrainingIsDemo;
-  const lead = document.querySelector("#training-feedback-dialog > .training-feedback-card > .training-feedback-lead");
-  if (lead) lead.hidden = isComplete;
-  if (!gpsTrainingIsDemo) {
-    saveButton.textContent = t(isComplete ? "training_feedback_save_with_email" : "training_feedback_save");
-    skipButton.textContent = t(isComplete ? "training_feedback_skip_email" : "training_feedback_skip");
-  }
-
-  if (isComplete) {
-    questionElement.textContent = t(gpsTrainingIsDemo ? "training_feedback_complete" : "training_feedback_email_title");
-    const hint = document.createElement("p");
-    hint.className = "training-feedback-lead";
-    hint.textContent = t(gpsTrainingIsDemo ? "training_feedback_demo_hint" : "training_feedback_complete_hint");
-    optionsElement.appendChild(hint);
-    return;
-  }
-
-  const question = GPS_TRAINING_FEEDBACK_QUESTIONS[gpsTrainingFeedbackStep];
-  questionElement.textContent = t(question.questionKey);
-  const scaleElement = document.createElement("div");
-  scaleElement.className = "training-feedback-scale";
-  GPS_TRAINING_FEEDBACK_SCALE.forEach((score) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "training-feedback-option";
-    button.textContent = String(score);
-    button.setAttribute("aria-label", String(score));
-    button.addEventListener("click", () => {
-      gpsTrainingFeedbackAnswers[question.id] = score;
-      gpsTrainingFeedbackStep += 1;
-      renderGpsTrainingFeedback();
-    });
-    scaleElement.appendChild(button);
-  });
-  const labels = document.createElement("div");
-  labels.className = "training-feedback-scale-labels";
-  const lowLabel = document.createElement("span");
-  lowLabel.textContent = t("training_feedback_scale_low");
-  const highLabel = document.createElement("span");
-  highLabel.textContent = t("training_feedback_scale_high");
-  labels.append(lowLabel, highLabel);
-  optionsElement.append(scaleElement, labels);
-}
-
-function openGpsTrainingFeedback(reset = false) {
-  if (window.trainingSurvey) { window.trainingSurvey.openPost(); return; }
-  if (gpsTrainingSessionMethod === "without_app") return;
-  if (gpsTrainingPoints.length === 0 || !gpsTrainingStoppedAt) return;
-  if (reset) resetGpsTrainingFeedback();
-  const dialog = document.getElementById("training-feedback-dialog");
-  if (!dialog) return;
-  renderGpsTrainingFeedback();
-  if (!dialog.open) dialog.showModal();
-}
-
-async function submitGpsTrainingFeedback(includeAnswers, { skipEmail = false } = {}) {
-  if (window.trainingSurvey) {
-    return window.trainingSurvey.submit(includeAnswers, { skipEmail });
-  }
-  const dialog = document.getElementById("training-feedback-dialog");
-  if (gpsTrainingIsDemo) {
-    if (dialog?.open) dialog.close();
-    finishGpsTrainingExperience();
-    return;
-  }
-  if (gpsTrainingDatabaseState === "saving" || gpsTrainingDatabaseState === "saved") return;
-  const isComplete = GPS_TRAINING_FEEDBACK_QUESTIONS.every(({ id }) =>
-    Number.isInteger(gpsTrainingFeedbackAnswers[id]) && gpsTrainingFeedbackAnswers[id] >= 1 && gpsTrainingFeedbackAnswers[id] <= 5);
-  if (includeAnswers && !isComplete) return;
-  const emailInput = document.getElementById("training-feedback-email");
-  const errorElement = document.getElementById("training-feedback-error");
-  if (errorElement) errorElement.hidden = true;
-  let contactEmail = null;
-  if (includeAnswers && !skipEmail) {
-    contactEmail = (emailInput?.value || "").trim();
-    if (emailInput) {
-      emailInput.value = contactEmail;
-      emailInput.setCustomValidity(isValidGpsTrainingContactEmail(contactEmail) ? "" : t("training_feedback_email_invalid"));
-      if (!emailInput.reportValidity()) return;
-    }
-    if (!isValidGpsTrainingContactEmail(contactEmail)) return;
-  }
-  const saveButton = document.getElementById("training-feedback-save");
-  const skipButton = document.getElementById("training-feedback-skip");
-  const closeButton = document.getElementById("training-feedback-close");
-  for (const control of [saveButton, skipButton, closeButton, emailInput]) if (control) control.disabled = true;
-  if (saveButton) saveButton.textContent = t("training_feedback_saving");
-  const feedback = includeAnswers ? { ...gpsTrainingFeedbackAnswers, contactEmail } : null;
-  const saved = await uploadGpsTrainingToDatabase(feedback);
-  for (const control of [saveButton, skipButton, closeButton, emailInput]) if (control) control.disabled = false;
-  renderGpsTrainingFeedback();
-  if (saved) {
-    if (emailInput) emailInput.value = "";
-    if (dialog?.open) dialog.close();
-    finishGpsTrainingExperience();
-  } else if (errorElement) {
-    errorElement.textContent = t("training_feedback_save_failed");
-    errorElement.hidden = false;
-  }
-}
 
 async function uploadGpsTrainingToDatabase(feedback = null) {
   if (!gpsTrainingSessionConsent) return false;
@@ -4491,7 +4329,8 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
   setGpsTrainingStatus("gps_training_uploading");
   try {
     const endedAt = gpsTrainingStoppedAt || Date.now();
-    const survey = window.trainingSurvey?.payload(feedback) || null;
+    const survey = window.trainingSurvey?.payload(feedback);
+    if (!survey) throw new Error("training_survey_unavailable");
     await saveGpsTrainingLog({
       trainingId: gpsTrainingSessionId,
       trainingMethod: gpsTrainingSessionMethod,
@@ -4503,10 +4342,6 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
       survey,
       contactEmail: feedback?.contactEmail || null,
     });
-    if (feedback && !survey) {
-      if (typeof saveGpsTrainingFeedback !== "function") throw new Error("feedback_save_unavailable");
-      await saveGpsTrainingFeedback({ trainingId: gpsTrainingSessionId, ...feedback });
-    }
     gpsTrainingDatabaseState = "saved";
     setGpsTrainingStatus("gps_training_uploaded");
     return true;
@@ -4564,22 +4399,14 @@ function setupGpsTraining() {
 
   document.getElementById("gps-training-upload")?.addEventListener("click", () => {
     if (gpsTrainingSessionMethod === "without_app") openGpsTrainingSelfFinish();
-    else openGpsTrainingFeedback(false);
+    else window.trainingSurvey?.openPost();
   });
   document.getElementById("training-feedback-close")?.addEventListener("click", () => {
     document.getElementById("training-feedback-dialog")?.close();
   });
-  document.getElementById("training-feedback-save")?.addEventListener("click", () => submitGpsTrainingFeedback(true));
+  document.getElementById("training-feedback-save")?.addEventListener("click", () => window.trainingSurvey?.submit(true));
   document.getElementById("training-feedback-skip")?.addEventListener("click", () => {
-    if (window.trainingSurvey) {
-      window.trainingSurvey.submit(document.getElementById("training-feedback-contact")?.hidden === false, { skipEmail: true });
-      return;
-    }
-    const complete = gpsTrainingFeedbackStep >= GPS_TRAINING_FEEDBACK_QUESTIONS.length;
-    submitGpsTrainingFeedback(complete, { skipEmail: true });
-  });
-  document.getElementById("training-feedback-email")?.addEventListener("input", (event) => {
-    event.target.setCustomValidity("");
+    window.trainingSurvey?.submit(document.getElementById("training-feedback-contact")?.hidden === false, { skipEmail: true });
   });
   document.getElementById("training-feedback-dialog")?.addEventListener("cancel", (event) => {
     if (gpsTrainingDatabaseState === "saving" || window.trainingSurvey?.isSaving()) event.preventDefault();

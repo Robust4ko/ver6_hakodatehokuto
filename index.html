@@ -11093,8 +11093,8 @@
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
- <script src="./supabase_gps.js?v=20261128-1"></script>
- <script src="./map_eva.js?v=20261129-2"></script>
+ <script src="./supabase_gps.js?v=20261129-legacy-cleanup"></script>
+ <script src="./map_eva.js?v=20261129-legacy-cleanup"></script>
  <script src="./training_survey.js?v=20261129-2"></script>
 
 
@@ -11625,8 +11625,12 @@
       trainingButton.addEventListener("click", (event) => {
         event.preventDefault();
         event.stopImmediatePropagation();
+        if (!window.trainingSurvey) {
+          window.alert(t("training_survey_load_failed"));
+          return;
+        }
         closeDialog(welcomeDialog);
-        window.trainingSurvey?.prepareExperience();
+        window.trainingSurvey.prepareExperience();
         window.trainingResearchConsent.request(() => {
           window.openGpsTrainingMethodDialog(() => {
             const selfGuided = gpsTrainingMethod === "without_app";
