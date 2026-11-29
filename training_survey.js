@@ -207,7 +207,12 @@
   async function submit(includeAnswers, { skipEmail = false } = {}) {
     if (saving || !phase) return;
     if (phase === "profile") { profile = {}; finishProfile(); return; }
-    if (trial?.isDemo) { el("training-feedback-dialog").close(); phase = null; return; }
+    if (trial?.isDemo) {
+      phase = null;
+      el("training-feedback-dialog").close();
+      finishGpsTrainingExperience();
+      return;
+    }
     if (trial?.method === "without_app") {
       answers = {}; answered = true; answeredAt = null; phase = null;
       el("training-feedback-dialog").close(); openGpsTrainingSelfFinish(); return;
@@ -225,8 +230,12 @@
     saving = true; render(); input.disabled = true;
     const saved = await uploadGpsTrainingToDatabase(feedback);
     saving = false; input.disabled = false; render();
-    if (saved) { input.value = ""; el("training-feedback-dialog").close(); phase = null; }
-    else {
+    if (saved) {
+      input.value = "";
+      phase = null;
+      el("training-feedback-dialog").close();
+      finishGpsTrainingExperience();
+    } else {
       error.textContent = gpsTrainingStatusKey === "training_method_setup_required"
         ? pick("保存先の更新が必要です。研究担当者にお知らせください。入力内容は残っています。", "The database needs an update. Please contact the research team. Your entries are still here.")
         : pick("保存できませんでした。入力内容は残っています。通信状況を確認して、もう一度お試しください。", "Could not save. Your entries are still here. Check your connection and try again.");

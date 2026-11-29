@@ -7601,6 +7601,107 @@
       #gps-training-self-view h2 { font-size: 1.3rem; }
     }
 
+    /* 避難方法の選択カード。終了時のカードとは別に、文字とアイコンを大きくする。 */
+    #training-method-dialog {
+      width: min(540px, calc(100vw - 24px));
+      padding: clamp(18px, 5vw, 34px);
+      border-radius: 30px;
+    }
+    #training-method-dialog::backdrop { background: #132c3b; }
+    #training-method-title {
+      margin: 0;
+      color: #142b39;
+      font-size: clamp(1.48rem, 6.6vw, 2.2rem);
+      font-weight: 900;
+      letter-spacing: -.035em;
+      line-height: 1.18;
+      text-wrap: balance;
+    }
+    #training-method-lead {
+      margin: 10px 0 22px;
+      color: #465e6b;
+      font-size: .95rem;
+    }
+    #training-method-dialog .training-method-option {
+      --method-ink: #133e80;
+      --method-tile: #1662c8;
+      --method-card: #eaf4ff;
+      --method-edge: #a4c8f3;
+      --method-shadow: #b6d2f1;
+      --method-text: #395575;
+      --method-tile-print: repeating-linear-gradient(135deg, transparent 0 10px, rgb(255 255 255 / .18) 10px 11px);
+      display: grid;
+      grid-template-columns: clamp(54px, 19vw, 92px) minmax(0, 1fr) clamp(28px, 8vw, 40px);
+      gap: clamp(8px, 3vw, 16px);
+      min-height: 116px;
+      margin: 0;
+      padding: clamp(10px, 3.1vw, 16px);
+      background: var(--method-card);
+      border: 1px solid var(--method-edge);
+      border-radius: 20px;
+      box-shadow: 0 5px 0 var(--method-shadow);
+      color: var(--method-ink);
+    }
+    #training-method-dialog .training-method-option + .training-method-option { margin-top: 15px; }
+    #training-method-dialog [data-training-method="without_app"] {
+      --method-ink: #653708;
+      --method-tile: #a24b0d;
+      --method-card: #fff2d8;
+      --method-edge: #edc37b;
+      --method-shadow: #e7bf80;
+      --method-text: #634d32;
+      --method-tile-print: radial-gradient(circle, rgb(255 255 255 / .26) 1.2px, transparent 1.6px) 0 0 / 9px 9px;
+    }
+    #training-method-dialog .training-method-option:active {
+      transform: translateY(3px);
+      box-shadow: 0 2px 0 var(--method-shadow);
+    }
+    #training-method-dialog .training-method-icon {
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border-radius: 21px;
+      background: var(--method-tile-print), var(--method-tile);
+      color: #fff;
+    }
+    #training-method-dialog .training-method-icon svg { width: 69%; height: 69%; }
+    #training-method-dialog [data-training-method="with_app"] .training-method-icon circle { fill: var(--method-tile); }
+    #training-method-dialog .training-method-copy strong {
+      color: var(--method-ink);
+      font-size: clamp(1.07rem, 4.9vw, 1.58rem);
+      font-weight: 900;
+      line-height: 1.25;
+      letter-spacing: -.025em;
+      overflow-wrap: anywhere;
+    }
+    #training-method-dialog .training-method-note {
+      margin-top: 6px;
+      color: var(--method-text);
+      font-size: clamp(.77rem, 3.4vw, .92rem);
+      line-height: 1.45;
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
+    #training-method-dialog .training-method-chevron {
+      display: grid;
+      place-items: center;
+      width: 100%;
+      height: auto;
+      aspect-ratio: 1;
+      border: 0;
+      border-radius: 50%;
+      transform: none;
+      background: var(--method-tile);
+      color: #fff;
+      font-size: 1.23rem;
+      font-weight: 800;
+      line-height: 1;
+    }
+    #training-method-back { margin-top: 20px; min-height: 44px; }
+    @media (prefers-reduced-motion: reduce) {
+      #training-method-dialog .training-method-option { transition: none; }
+    }
+
     /* 評価は従来の丸い1〜5ボタン。属性だけ文字の選択肢を使う。 */
     #training-feedback-dialog [hidden] { display: none !important; }
     #training-feedback-dialog[data-survey-phase="profile"]::backdrop { background: #173746; backdrop-filter: none; }
@@ -7979,7 +8080,7 @@
 
 
 
-  <!-- 避難訓練の研究参加説明。同意はページ内だけで保持し、各訓練の開始前に確認する。 -->
+  <!-- 避難訓練の研究参加説明。同意は同じ体験の中で引き継ぐ。 -->
   <dialog id="training-consent-dialog" aria-labelledby="training-consent-title" aria-describedby="training-consent-lead">
     <div class="training-consent-header">
       <p class="training-consent-kicker" data-consent-ja="研究へのご協力のお願い" data-consent-en="Research participation">研究へのご協力のお願い</p>
@@ -8033,18 +8134,17 @@
 
   <!-- アプリあり・なしのGPS計測を、研究説明の確認後に選択する。 -->
   <dialog id="training-method-dialog" aria-labelledby="training-method-title" aria-describedby="training-method-lead">
-    <p class="training-method-kicker" data-i18n="training_method_kicker">選べる２つの避難体験</p>
-    <h2 id="training-method-title" data-i18n="training_method_title">避難体験をはじめよう！</h2>
+    <h2 id="training-method-title" tabindex="-1" autofocus data-i18n="training_method_title">避難体験をはじめよう！</h2>
     <p id="training-method-lead" class="training-method-lead" data-i18n="training_method_lead">どちらの方法で体験しますか？</p>
-    <button type="button" class="training-method-option"  data-training-method="without_app">
+    <button type="button" class="training-method-option" data-training-method="without_app">
       <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="7" r="3" fill="currentColor" stroke="none"/><path d="m16 17 6-4 5 8 6 2M22 14l-4 11 7 6 1 7M18 25l-7 11M16 17l-4 7"/></svg></span>
       <span class="training-method-copy"><strong data-i18n="training_method_without_app"></strong><span class="training-method-note" data-i18n="training_method_without_app_note"></span></span>
-      <span class="training-method-chevron" aria-hidden="true"></span>
+      <span class="training-method-chevron" aria-hidden="true">→</span>
     </button>
-    <button type="button" class="training-method-option"  data-training-method="with_app">
+    <button type="button" class="training-method-option" data-training-method="with_app">
       <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 10-4 10 4 10-4v25l-10 4-10-4-10 4zM15 7v25M25 24v12"/><path d="M30 14c0 4-5 8-5 8s-5-4-5-8a5 5 0 0 1 10 0z" fill="#fff"/><circle cx="25" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg></span>
       <span class="training-method-copy"><strong data-i18n="training_method_with_app"></strong><span class="training-method-note" data-i18n="training_method_with_app_note"></span></span>
-      <span class="training-method-chevron" aria-hidden="true"></span>
+      <span class="training-method-chevron" aria-hidden="true">→</span>
     </button>
     <button id="training-method-back" type="button" data-i18n="training_method_back">前の画面へ</button>
   </dialog>
@@ -10994,8 +11094,8 @@
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261128-1"></script>
- <script src="./map_eva.js?v=20261129-1"></script>
- <script src="./training_survey.js?v=20261129-1"></script>
+ <script src="./map_eva.js?v=20261129-2"></script>
+ <script src="./training_survey.js?v=20261129-2"></script>
 
 
 
