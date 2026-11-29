@@ -84,6 +84,10 @@ let reportSubmitPayload = null; // 通信結果が不明な場合も同じID・�
 let infoWindow = null;
 let lastDistanceMeters = null;
 let lastDurationText = null;
+// 選択中の方法と、記録開始時に確定した方法を分けて保持する。
+let gpsTrainingMethod = null; // with_app / without_app
+let gpsTrainingSessionMethod = null;
+let gpsTrainingMethodCallback = null;
 let gpsTrainingWatchId = null;
 let gpsTrainingTimerId = null;
 let gpsTrainingStartedAt = null;
@@ -199,7 +203,7 @@ const I18N = {
     welcome_tourism_title: "観光マップ",
     welcome_tourism_text: "函館の観光地を種類ごとに探せます。",
     welcome_training_title: "避難訓練を始める",
-    welcome_training_text: "経路を選び、GPSで時間と移動経路を記録します。",
+    welcome_training_text: "避難方法を選んで、実際に歩く体験ができます。",
     welcome_start: "地図を開く",
     welcome_reopen_hint: "この案内は右上の「？」からいつでも確認できます。",
     tourism_filter_all: "すべて",
@@ -351,6 +355,36 @@ const I18N = {
     building_form_saving: "共有データへ保存中…",
     building_form_save_failed: "共有データへの保存に失敗しました。入力を残しています。",
     building_form_saved: "{name}を共有避難ビルとして追加しました。",
+    training_method_kicker: "選べる２つの避難体験",
+    training_self_finish_kicker: "自力での避難体験",
+    training_self_finish_title: "次はどうしますか？",
+    training_self_finish_lead: "今回の記録を保存してから進みます。",
+    training_self_finish_next: "次はアプリの案内で体験する",
+    training_self_finish_next_note: "地図で避難先と経路を確認。\n案内に沿って歩きます。",
+    training_self_finish_exit: "体験を終了する",
+    training_self_finish_exit_note: "保存して、通常の避難マップに戻ります。",
+    training_self_finish_saving: "保存しています。そのままお待ちください。",
+    training_self_finish_error: "保存できませんでした。記録は残っています。通信状況を確認して、もう一度お選びください。",
+    training_self_finish_no_points: "位置情報を取得できなかったため、この体験の記録は保存されません。次へ進むか、終了してください。",
+    training_method_title: "避難体験をはじめよう！",
+    training_method_lead: "どちらの方法で体験しますか？",
+    training_method_with_app: "アプリの案内で避難する",
+    training_method_with_app_note: "近くの避難先と経路を地図に表示します。",
+    training_method_without_app: "自力で避難する",
+    training_method_without_app_note: "周囲の案内や標識がヒント。\n避難先は自分で探します。",
+    training_method_back: "前の画面へ",
+    training_method_save_first: "記録が残っています。先に「保存する」を押してください。",
+    training_method_self_header: "GPSを記録しながら、自力で避難します",
+    training_method_self_title: "自力で避難する",
+    training_method_self_lead: "アプリの地図・避難先・経路は表示しません。周囲の案内や標識を頼りに、安全に歩いてください。",
+    training_method_self_ready: "「避難訓練を開始」を押してから歩き始めてください。",
+    training_method_self_active: "避難先に着いたら「訓練終了」を押してください。画面を開いたままにしてください。",
+    training_method_self_finished: "次にアプリの案内を使うか、体験を終了するか選んでください。",
+    training_method_self_saved: "今回の体験を保存しました。",
+    training_method_self_idle: "自力で避難します。準備ができたら「避難訓練を開始」を押してください。",
+    training_method_self_step: "周囲の案内・標識などを頼りに移動し、到着したら「訓練終了」を押してください。",
+    training_method_self_stop: "次の体験に進むか、終了するか選んでください。",
+    training_method_setup_required: "保存先の更新が必要です。研究担当者にお知らせください。",
     gps_training_title: "避難訓練",
     gps_training_description: "避難経路を表示してから訓練を開始してください。移動経路と時間を記録します。",
     gps_training_step_label_route: "1 / 3",
@@ -419,7 +453,7 @@ const I18N = {
     training_feedback_scale_high: "5　そう思う",
     training_feedback_email_title: "謝金の連絡先（任意）",
     training_feedback_email_label: "メールアドレス",
-    training_feedback_email_note: "入力は任意です。謝金の連絡・お渡しにのみ使用し、一般公開しません。メールなしでも回答は保存できます。",
+    training_feedback_email_note: "メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。",
     training_feedback_save_with_email: "回答・連絡先を保存する",
     training_feedback_skip_email: "メールを入力せず回答を保存",
     training_feedback_email_invalid: "受け取れるメールアドレスを正しく入力してください。",
@@ -494,7 +528,7 @@ const I18N = {
     welcome_tourism_title: "Tourism map",
     welcome_tourism_text: "Browse major tourist spots in Hakodate by category.",
     welcome_training_title: "Start evacuation training",
-    welcome_training_text: "Choose a route and record your time and movement with GPS.",
+    welcome_training_text: "Choose a method and try an evacuation walk.",
     welcome_start: "Open the map",
     welcome_reopen_hint: "You can open this guide again anytime from the “?” button.",
     tourism_filter_all: "All",
@@ -646,6 +680,36 @@ const I18N = {
     building_form_saving: "Saving to shared data…",
     building_form_save_failed: "Could not save to shared data. Your input has been retained.",
     building_form_saved: "{name} was added as a shared evacuation building.",
+    training_method_kicker: "TWO WAYS TO TRY",
+    training_self_finish_kicker: "WITHOUT APP GUIDANCE",
+    training_self_finish_title: "What would you like to do next?",
+    training_self_finish_lead: "Your record will be saved before you continue.",
+    training_self_finish_next: "Try app guidance next",
+    training_self_finish_next_note: "Walk with the destination and route shown on the map.",
+    training_self_finish_exit: "Finish the experience",
+    training_self_finish_exit_note: "Save and return to the evacuation map.",
+    training_self_finish_saving: "Saving. Please wait.",
+    training_self_finish_error: "Could not save. Your record is still here. Check your connection and select an option again.",
+    training_self_finish_no_points: "No location was recorded, so this trial cannot be saved. You can continue or finish.",
+    training_method_title: "Try an evacuation walk!",
+    training_method_lead: "How would you like to try it?",
+    training_method_with_app: "Evacuate with app guidance",
+    training_method_with_app_note: "Show a nearby evacuation destination and route on the map.",
+    training_method_without_app: "Evacuate without app guidance",
+    training_method_without_app_note: "No map or destinations are shown. Use signs and information around you.",
+    training_method_back: "Back",
+    training_method_save_first: "You have an unsaved record. Select Save before starting another trial.",
+    training_method_self_header: "Evacuate independently while GPS is recorded",
+    training_method_self_title: "Evacuate without app guidance",
+    training_method_self_lead: "The app's map, destinations and routes are hidden. Walk safely using signs and information around you.",
+    training_method_self_ready: "Select Start evacuation training before you begin walking.",
+    training_method_self_active: "Keep this screen open. When you arrive, select End training.",
+    training_method_self_finished: "Choose whether to try app guidance next or finish.",
+    training_method_self_saved: "Your trial has been saved.",
+    training_method_self_idle: "No app guidance. When ready, select Start evacuation training.",
+    training_method_self_step: "Use signs and information around you. When you arrive, select End training.",
+    training_method_self_stop: "Choose another trial or finish.",
+    training_method_setup_required: "The database needs an update. Please contact the research team.",
     gps_training_title: "Evacuation training",
     gps_training_description: "Display an evacuation route, then start training. Your route and time will be recorded.",
     gps_training_step_label_route: "1 / 3",
@@ -714,7 +778,7 @@ const I18N = {
     training_feedback_scale_high: "5  Strongly agree",
     training_feedback_email_title: "Reward contact (optional)",
     training_feedback_email_label: "Email address",
-    training_feedback_email_note: "Optional. Used only to contact you about and deliver the reward; not made public. You can save your answers without an email address.",
+    training_feedback_email_note: "Your email is used only to contact you about and deliver the reward. It is not made public.",
     training_feedback_save_with_email: "Save answers and contact details",
     training_feedback_skip_email: "Save answers without an email",
     training_feedback_email_invalid: "Enter a valid email address where you can receive messages.",
@@ -2106,6 +2170,7 @@ function setEvacuationMarkerEmphasisForMode(isTourismMode) {
 // 矢印先端＝足元（marker.getPosition()）に一致。
 // ★変更：アイコン高さを読み取り、pixelOffset を 6〜18px の範囲で自動計算（基準 h*0.35）
 function openDestinationPopup(dest, marker) {
+  if (isSelfGuidedGpsTraining()) return;
   latestDestination = dest;
 
 
@@ -2275,6 +2340,7 @@ function openDestinationPopup(dest, marker) {
 
 /* ========== 出発地点 & 探索 ========== */
 function setStartPoint(location, options = {}) {
+  if (isSelfGuidedGpsTraining()) return;
   if (!options.fromCurrentLocation) currentLocationRequestId += 1;
   if (startMarker) startMarker.setMap(null);
   startMarker = new google.maps.Marker({
@@ -2684,7 +2750,7 @@ function calculateGpsTrainingDistanceToRoute(point) {
 }
 
 function maybeRerouteGpsTraining(point) {
-  if (!isGpsTrainingActive() || gpsTrainingIsDemo || gpsTrainingRerouteInProgress ||
+  if (isSelfGuidedGpsTraining() || !isGpsTrainingActive() || gpsTrainingIsDemo || gpsTrainingRerouteInProgress ||
       !latestDestination || gpsTrainingRoutePath.length < 2) return;
   if (Number.isFinite(point.accuracy) && point.accuracy > 50) return;
 
@@ -2761,7 +2827,7 @@ function dismissGpsTrainingArrivalDialog() {
 }
 
 function maybeShowGpsTrainingArrival(point) {
-  if (!isGpsTrainingActive() || gpsTrainingIsDemo || !latestDestination ||
+  if (isSelfGuidedGpsTraining() || !isGpsTrainingActive() || gpsTrainingIsDemo || !latestDestination ||
       Date.now() < gpsTrainingArrivalSnoozeUntil) return;
 
   const dialog = document.getElementById("gps-training-arrival-dialog");
@@ -2878,6 +2944,7 @@ function launchGoogleMap() {
 
 
 function useCurrentLocation() {
+  if (isSelfGuidedGpsTraining()) return;
   const requestId = ++currentLocationRequestId;
   if (navigator.geolocation) {
     navigator.geolocation.getCurrentPosition(
@@ -2961,6 +3028,143 @@ function formatGpsTrainingDistance(meters) {
 
 
 
+// 自力避難は、地図表示と経路検索の両方を止める（GPS記録は共通）。
+function isSelfGuidedGpsTraining() {
+  return appMode === "training" && gpsTrainingMethod === "without_app";
+}
+
+function chooseGpsTrainingMethod(method) {
+  if (!["with_app", "without_app"].includes(method) || isGpsTrainingActive()) return false;
+  if (gpsTrainingPoints.length > 0 && gpsTrainingDatabaseState !== "saved") {
+    setGpsTrainingStatus("training_method_save_first");
+    return false;
+  }
+  gpsTrainingMethod = method;
+  // 前の試行・現在地検索の遅い応答が、この試行へ混入しないよう無効にする。
+  currentLocationRequestId += 1;
+  evacuationSearchRequestId += 1;
+  pendingEvacuationStart = null;
+  startMarker?.setMap(null);
+  startMarker = null;
+  directionsRenderer?.setDirections({ routes: [] });
+  latestDestination = null;
+  lastDistanceMeters = null;
+  lastDurationText = null;
+  infoWindow?.close();
+  clearGpsTrainingMap();
+  gpsTrainingPoints = [];
+  gpsTrainingDistanceMeters = 0;
+  gpsTrainingStartedAt = null;
+  gpsTrainingStoppedAt = null;
+  gpsTrainingSessionId = "";
+  gpsTrainingDatabaseState = "idle";
+  gpsTrainingIsDemo = false;
+  gpsTrainingSessionMethod = null;
+  clearGpsTrainingRouteDistance();
+  setGpsTrainingStatus(method === "without_app" ? "training_method_self_idle" : "gps_training_idle");
+  return true;
+}
+
+function openGpsTrainingMethodDialog(onSelected) {
+  if (isGpsTrainingActive()) return;
+  if (gpsTrainingPoints.length > 0 && gpsTrainingDatabaseState !== "saved") {
+    setGpsTrainingStatus("training_method_save_first");
+    return;
+  }
+  if (window.trainingSurvey && !window.trainingSurvey.hasProfile()) {
+    window.trainingSurvey.openProfile(() => openGpsTrainingMethodDialog(onSelected));
+    return;
+  }
+  const dialog = document.getElementById("training-method-dialog");
+  if (!dialog) return;
+  gpsTrainingMethodCallback = onSelected;
+  dialog.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  if (!dialog.open) dialog.showModal();
+}
+
+// 自力避難の終了後は、本人の選択で保存してから次へ進む。
+function openGpsTrainingSelfFinish() {
+  if (!isSelfGuidedGpsTraining() || isGpsTrainingActive() || !gpsTrainingStoppedAt) return;
+  if (gpsTrainingPoints.length && window.trainingSurvey && !window.trainingSurvey.isTrialAnswered()) {
+    window.trainingSurvey.openPost();
+    return;
+  }
+  const dialog = document.getElementById("training-self-finish-dialog");
+  if (!dialog) return;
+  dialog.querySelectorAll("[data-i18n]").forEach((element) => {
+    element.textContent = t(element.dataset.i18n);
+  });
+  const status = document.getElementById("training-self-finish-status");
+  if (status) {
+    status.hidden = gpsTrainingPoints.length > 0;
+    status.textContent = gpsTrainingPoints.length > 0 ? "" : t("training_self_finish_no_points");
+    status.dataset.error = String(gpsTrainingPoints.length === 0);
+  }
+  if (!dialog.open) dialog.showModal();
+}
+
+async function finishSelfGuidedTraining(nextMethod) {
+  const dialog = document.getElementById("training-self-finish-dialog");
+  if (!dialog?.open || !isSelfGuidedGpsTraining() || isGpsTrainingActive() ||
+      dialog.getAttribute("aria-busy") === "true") return;
+  const controls = dialog.querySelectorAll("button");
+  const status = document.getElementById("training-self-finish-status");
+  dialog.setAttribute("aria-busy", "true");
+  controls.forEach((control) => { control.disabled = true; });
+  if (status) {
+    status.hidden = false;
+    status.dataset.error = "false";
+    status.textContent = t("training_self_finish_saving");
+  }
+  const saved = gpsTrainingPoints.length === 0 || gpsTrainingDatabaseState === "saved" ||
+    await uploadGpsTrainingToDatabase();
+  dialog.removeAttribute("aria-busy");
+  controls.forEach((control) => { control.disabled = false; });
+  if (!saved) {
+    if (status) {
+      status.dataset.error = "true";
+      status.textContent = t(gpsTrainingStatusKey === "training_method_setup_required"
+        ? "training_method_setup_required" : "training_self_finish_error");
+    }
+    return;
+  }
+  dialog.close();
+  if (nextMethod === "with_app") {
+    if (!chooseGpsTrainingMethod("with_app")) return;
+    setAppMode("training");
+    if (IS_TRAINING_DEMO_VIEW) prepareGpsTrainingDemoScenario();
+    else useCurrentLocation();
+  } else {
+    setAppMode("evacuation");
+    displayMessage(t("info_hint"));
+  }
+}
+
+function updateGpsTrainingMethodUI() {
+  const selfGuided = isSelfGuidedGpsTraining();
+  const wasSelfGuided = document.body.classList.contains("gps-training-self");
+  document.body.classList.toggle("gps-training-self", selfGuided);
+  if (wasSelfGuided && !selfGuided && map) {
+    // display:none から復帰した地図にも、現在の表示サイズを反映する。
+    window.requestAnimationFrame(() => {
+      if (isSelfGuidedGpsTraining()) return;
+      const center = map.getCenter();
+      google.maps.event.trigger(map, "resize");
+      if (center) map.setCenter(center);
+    });
+  }
+  const view = document.getElementById("gps-training-self-view");
+  if (view) view.hidden = !selfGuided;
+  const help = document.getElementById("gps-training-self-status");
+  if (help) help.textContent = t(isGpsTrainingActive() ? "training_method_self_active"
+    : gpsTrainingDatabaseState === "saved" ? "training_method_self_saved"
+    : gpsTrainingStoppedAt ? "training_method_self_finished" : "training_method_self_ready");
+  const description = document.querySelector(".gps-training-description");
+  if (description) description.textContent = t(selfGuided ? "training_method_self_idle" : "gps_training_description");
+}
+
 function isGpsTrainingActive() {
   return gpsTrainingWatchId !== null || gpsTrainingDemoTimerId !== null;
 }
@@ -2981,6 +3185,7 @@ function isGpsTrainingActive() {
 
 
 function updateGpsTrainingUI() {
+  updateGpsTrainingMethodUI();
   const summaryElement = document.getElementById("gps-training-summary");
   const idElement = document.getElementById("gps-training-id");
   const startedAtElement = document.getElementById("gps-training-started-at");
@@ -3076,7 +3281,9 @@ function updateGpsTrainingUI() {
   const isFinished = isTrainingMode && !isRecording && !gpsTrainingIsDemo && gpsTrainingStoppedAt !== null && gpsTrainingPoints.length > 0;
   document.body.classList.toggle("gps-training-active", isTrainingMode && isRecording);
   document.body.classList.toggle("gps-training-finished", isFinished);
+  const selfGuided = isSelfGuidedGpsTraining();
   const hasRoute = isTrainingMode && latestDestination && gpsTrainingRoutePath.length >= 2;
+  const canPrepareTraining = selfGuided || hasRoute;
   summaryElement.textContent = isRecording
     ? t("gps_training_active_title")
     : gpsTrainingDatabaseState === "saved"
@@ -3117,10 +3324,10 @@ function updateGpsTrainingUI() {
     stepLabelKey = "gps_training_step_label_save";
     stepState = "save";
   } else if (isRecording) {
-    stepKey = "gps_training_step_move";
+    stepKey = selfGuided ? "training_method_self_step" : "gps_training_step_move";
     stepLabelKey = "gps_training_step_label_move";
     stepState = "active";
-  } else if (hasRoute) {
+  } else if (canPrepareTraining) {
     stepKey = "gps_training_step_start";
     stepLabelKey = "gps_training_step_label_start";
     stepState = "ready";
@@ -3128,10 +3335,10 @@ function updateGpsTrainingUI() {
   stepBadgeElement.textContent = t(stepLabelKey);
   stepMessageElement.textContent = t(stepKey);
   stepElement.dataset.state = stepState;
-  startButton.disabled = isRecording || !hasRoute;
-  startButton.hidden = IS_TRAINING_DEMO_VIEW;
+  startButton.disabled = isRecording || !canPrepareTraining || isFinished;
+  startButton.hidden = IS_TRAINING_DEMO_VIEW && !selfGuided;
   stopButton.disabled = !isRecording;
-  demoButton.hidden = !IS_TRAINING_DEMO_VIEW;
+  demoButton.hidden = !IS_TRAINING_DEMO_VIEW || selfGuided;
   demoButton.disabled = isRecording || !hasRoute;
 
 
@@ -3151,10 +3358,10 @@ function updateGpsTrainingUI() {
 
   uploadButton.disabled = gpsTrainingPoints.length === 0 || isRecording || gpsTrainingIsDemo ||
     gpsTrainingDatabaseState === "saving" || gpsTrainingDatabaseState === "saved";
-  const canStartTraining = isTrainingMode && hasRoute && !isRecording && !isFinished && !isDemoFinished &&
+  const canStartTraining = isTrainingMode && canPrepareTraining && !isRecording && !isFinished && !isDemoFinished &&
     gpsTrainingDatabaseState !== "saved";
   document.body.classList.toggle("gps-training-ready", canStartTraining);
-  startButton.classList.toggle("is-next-action", canStartTraining && !IS_TRAINING_DEMO_VIEW);
+  startButton.classList.toggle("is-next-action", canStartTraining && (!IS_TRAINING_DEMO_VIEW || selfGuided));
   demoButton.classList.toggle("is-next-action", canStartTraining && IS_TRAINING_DEMO_VIEW);
   stopButton.classList.toggle("is-next-action", isTrainingMode && isRecording);
   uploadButton.classList.toggle("is-next-action", isFinished && !uploadButton.disabled);
@@ -3632,6 +3839,10 @@ function handleGpsTrainingPosition(position) {
 
 
   gpsTrainingPoints.push(point);
+  if (isSelfGuidedGpsTraining()) {
+    setGpsTrainingStatus("gps_training_recording", { accuracy: Math.round(point.accuracy || 0) });
+    return;
+  }
   maybeRerouteGpsTraining(point);
   maybeShowGpsTrainingArrival(point);
 
@@ -3866,7 +4077,11 @@ function ensureGpsTrainingResearchConsent(onAccepted, forNewTraining = false) {
 }
 
 function startGpsTraining() {
-  if (!latestDestination || gpsTrainingRoutePath.length < 2) {
+  if (!gpsTrainingMethod) {
+    openGpsTrainingMethodDialog(() => setAppMode("training"));
+    return;
+  }
+  if (!isSelfGuidedGpsTraining() && (!latestDestination || gpsTrainingRoutePath.length < 2)) {
     setGpsTrainingStatus("gps_training_select_route");
     return;
   }
@@ -3875,7 +4090,15 @@ function startGpsTraining() {
     return;
   }
   if (isGpsTrainingActive()) return;
+  if (gpsTrainingPoints.length > 0 && gpsTrainingDatabaseState !== "saved") {
+    setGpsTrainingStatus("training_method_save_first");
+    return;
+  }
   if (!ensureGpsTrainingResearchConsent(startGpsTraining, true)) return;
+  if (window.trainingSurvey && !window.trainingSurvey.hasProfile()) {
+    window.trainingSurvey.openProfile(startGpsTraining);
+    return;
+  }
 
 
 
@@ -3895,12 +4118,13 @@ function startGpsTraining() {
   setAppMode("training");
   clearGpsTrainingMap();
   // クリック操作の中で方位センサーの許可を求める。拒否されてもGPS訓練は続行する。
-  requestGpsTrainingOrientation();
+  if (!isSelfGuidedGpsTraining()) requestGpsTrainingOrientation();
   gpsTrainingPoints = [];
   gpsTrainingDistanceMeters = 0;
   gpsTrainingStartedAt = Date.now();
   gpsTrainingStoppedAt = null;
   gpsTrainingSessionId = createGpsTrainingSessionId(gpsTrainingStartedAt);
+  gpsTrainingSessionMethod = gpsTrainingMethod;
   gpsTrainingSessionConsent = window.trainingResearchConsent.getRecord();
   gpsTrainingDatabaseState = "idle";
   gpsTrainingRerouteSampleCount = 0;
@@ -3910,6 +4134,17 @@ function startGpsTraining() {
   gpsTrainingArrivalSnoozeUntil = 0;
   resetGpsTrainingFeedback();
   gpsTrainingIsDemo = false;
+  window.trainingSurvey?.beginTrial({
+    id: gpsTrainingSessionId, method: gpsTrainingSessionMethod, isDemo: gpsTrainingIsDemo,
+    consent: gpsTrainingSessionConsent,
+    destination: latestDestination ? {
+      name: getDisplayNameFor(latestDestination),
+      latitude: latestDestination.location.lat, longitude: latestDestination.location.lng
+    } : null,
+    origin: startMarker ? {
+      latitude: startMarker.getPosition().lat(), longitude: startMarker.getPosition().lng()
+    } : null
+  });
   document.getElementById("gps-training-panel").open = true;
   setGpsTrainingStatus("gps_training_starting");
 
@@ -3928,9 +4163,10 @@ function startGpsTraining() {
 
 
 
+  const recordingId = gpsTrainingSessionId;
   gpsTrainingWatchId = navigator.geolocation.watchPosition(
-    handleGpsTrainingPosition,
-    handleGpsTrainingError,
+    (position) => { if (recordingId === gpsTrainingSessionId && isGpsTrainingActive()) handleGpsTrainingPosition(position); },
+    (error) => { if (recordingId === gpsTrainingSessionId && isGpsTrainingActive()) handleGpsTrainingError(error); },
     { enableHighAccuracy: true, timeout: 15000, maximumAge: 1000 }
   );
   requestGpsTrainingWakeLock();
@@ -3988,6 +4224,18 @@ function startGpsTrainingDemo() {
   gpsTrainingSessionConsent = window.trainingResearchConsent.getRecord();
   gpsTrainingDatabaseState = "idle";
   gpsTrainingIsDemo = true;
+  gpsTrainingSessionMethod = "with_app";
+  window.trainingSurvey?.beginTrial({
+    id: gpsTrainingSessionId, method: gpsTrainingSessionMethod, isDemo: gpsTrainingIsDemo,
+    consent: gpsTrainingSessionConsent,
+    destination: latestDestination ? {
+      name: getDisplayNameFor(latestDestination),
+      latitude: latestDestination.location.lat, longitude: latestDestination.location.lng
+    } : null,
+    origin: startMarker ? {
+      latitude: startMarker.getPosition().lat(), longitude: startMarker.getPosition().lng()
+    } : null
+  });
   gpsTrainingDemoCursor = 0;
   document.getElementById("gps-training-panel").open = true;
   const stepSize = Math.max(1, Math.ceil(gpsTrainingRoutePath.length / 20));
@@ -4040,8 +4288,10 @@ function stopGpsTraining() {
   if (gpsTrainingTimerId !== null) clearInterval(gpsTrainingTimerId);
   gpsTrainingTimerId = null;
   gpsTrainingStoppedAt = Date.now();
-  setGpsTrainingStatus(wasDemo ? "gps_training_demo_finished" : "gps_training_finished");
-  window.setTimeout(() => openGpsTrainingFeedback(true), 0);
+  setGpsTrainingStatus(wasDemo ? "gps_training_demo_finished"
+    : isSelfGuidedGpsTraining() ? "training_method_self_stop" : "gps_training_finished");
+  if (isSelfGuidedGpsTraining()) window.setTimeout(openGpsTrainingSelfFinish, 0);
+  else window.setTimeout(() => openGpsTrainingFeedback(true), 0);
 }
 
 
@@ -4078,6 +4328,7 @@ function resetGpsTrainingFeedback() {
 }
 
 function renderGpsTrainingFeedback() {
+  if (window.trainingSurvey) { window.trainingSurvey.render(); return; }
   const questionElement = document.getElementById("training-feedback-question");
   const optionsElement = document.getElementById("training-feedback-options");
   const progressBar = document.getElementById("training-feedback-progress-bar");
@@ -4141,6 +4392,8 @@ function renderGpsTrainingFeedback() {
 }
 
 function openGpsTrainingFeedback(reset = false) {
+  if (window.trainingSurvey) { window.trainingSurvey.openPost(); return; }
+  if (gpsTrainingSessionMethod === "without_app") return;
   if (gpsTrainingPoints.length === 0 || !gpsTrainingStoppedAt) return;
   if (reset) resetGpsTrainingFeedback();
   const dialog = document.getElementById("training-feedback-dialog");
@@ -4150,6 +4403,9 @@ function openGpsTrainingFeedback(reset = false) {
 }
 
 async function submitGpsTrainingFeedback(includeAnswers, { skipEmail = false } = {}) {
+  if (window.trainingSurvey) {
+    return window.trainingSurvey.submit(includeAnswers, { skipEmail });
+  }
   const dialog = document.getElementById("training-feedback-dialog");
   if (gpsTrainingIsDemo) {
     if (dialog?.open) dialog.close();
@@ -4218,15 +4474,19 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
   setGpsTrainingStatus("gps_training_uploading");
   try {
     const endedAt = gpsTrainingStoppedAt || Date.now();
+    const survey = window.trainingSurvey?.payload(feedback) || null;
     await saveGpsTrainingLog({
       trainingId: gpsTrainingSessionId,
+      trainingMethod: gpsTrainingSessionMethod,
       startedAt: new Date(gpsTrainingStartedAt).toISOString(),
       endedAt: new Date(endedAt).toISOString(),
       elapsedSeconds: Math.max(0, Math.round((endedAt - gpsTrainingStartedAt) / 1000)),
       distanceMeters: gpsTrainingDistanceMeters,
       points: gpsTrainingPoints,
+      survey,
+      contactEmail: feedback?.contactEmail || null,
     });
-    if (feedback) {
+    if (feedback && !survey) {
       if (typeof saveGpsTrainingFeedback !== "function") throw new Error("feedback_save_unavailable");
       await saveGpsTrainingFeedback({ trainingId: gpsTrainingSessionId, ...feedback });
     }
@@ -4235,12 +4495,37 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
     return true;
   } catch (error) {
     gpsTrainingDatabaseState = "idle";
-    setGpsTrainingStatus("gps_training_upload_failed");
+    setGpsTrainingStatus(error?.message === "gps_training_setup_required"
+      ? "training_method_setup_required" : "gps_training_upload_failed");
     return false;
   }
 }
 function setupGpsTraining() {
   document.addEventListener("visibilitychange", handleGpsTrainingVisibilityChange);
+  const finishDialog = document.getElementById("training-self-finish-dialog");
+  document.getElementById("training-self-finish-next")?.addEventListener("click", () => finishSelfGuidedTraining("with_app"));
+  document.getElementById("training-self-finish-exit")?.addEventListener("click", () => finishSelfGuidedTraining(null));
+  finishDialog?.addEventListener("cancel", (event) => {
+    if (finishDialog.getAttribute("aria-busy") === "true") event.preventDefault();
+  });
+  const methodDialog = document.getElementById("training-method-dialog");
+  methodDialog?.querySelectorAll("[data-training-method]").forEach((button) => {
+    button.addEventListener("click", () => {
+      if (!chooseGpsTrainingMethod(button.dataset.trainingMethod)) return;
+      methodDialog.close();
+      const next = gpsTrainingMethodCallback;
+      gpsTrainingMethodCallback = null;
+      next?.();
+    });
+  });
+  const cancelMethod = () => {
+    methodDialog?.close();
+    gpsTrainingMethodCallback = null;
+    const welcome = document.getElementById("welcome-dialog");
+    if (welcome && !welcome.open) welcome.showModal();
+  };
+  document.getElementById("training-method-back")?.addEventListener("click", cancelMethod);
+  methodDialog?.addEventListener("cancel", (event) => { event.preventDefault(); cancelMethod(); });
   document.getElementById("gps-training-start")?.addEventListener("click", startGpsTraining);
   document.getElementById("gps-training-stop")?.addEventListener("click", stopGpsTraining);
   document.getElementById("gps-training-demo")?.addEventListener("click", startGpsTrainingDemo);
@@ -4260,12 +4545,19 @@ function setupGpsTraining() {
 
 
 
-  document.getElementById("gps-training-upload")?.addEventListener("click", () => openGpsTrainingFeedback(false));
+  document.getElementById("gps-training-upload")?.addEventListener("click", () => {
+    if (gpsTrainingSessionMethod === "without_app") openGpsTrainingSelfFinish();
+    else openGpsTrainingFeedback(false);
+  });
   document.getElementById("training-feedback-close")?.addEventListener("click", () => {
     document.getElementById("training-feedback-dialog")?.close();
   });
   document.getElementById("training-feedback-save")?.addEventListener("click", () => submitGpsTrainingFeedback(true));
   document.getElementById("training-feedback-skip")?.addEventListener("click", () => {
+    if (window.trainingSurvey) {
+      window.trainingSurvey.submit(document.getElementById("training-feedback-contact")?.hidden === false, { skipEmail: true });
+      return;
+    }
     const complete = gpsTrainingFeedbackStep >= GPS_TRAINING_FEEDBACK_QUESTIONS.length;
     submitGpsTrainingFeedback(complete, { skipEmail: true });
   });
@@ -4273,7 +4565,7 @@ function setupGpsTraining() {
     event.target.setCustomValidity("");
   });
   document.getElementById("training-feedback-dialog")?.addEventListener("cancel", (event) => {
-    if (gpsTrainingDatabaseState === "saving") event.preventDefault();
+    if (gpsTrainingDatabaseState === "saving" || window.trainingSurvey?.isSaving()) event.preventDefault();
   });
   document.getElementById("gps-training-arrival-confirm")?.addEventListener("click", () => {
     const dialog = document.getElementById("gps-training-arrival-dialog");
@@ -5530,7 +5822,7 @@ function setupReportDialog() {
 
 
 function isEvacuationRouteMode() {
-  return appMode === "evacuation" || appMode === "training";
+  return appMode === "evacuation" || (appMode === "training" && !isSelfGuidedGpsTraining());
 }
 
 
@@ -5555,7 +5847,7 @@ function updateModeGuidance() {
     ? "header_report_subtext"
     : appMode === "tourism"
       ? "header_tourism_subtext"
-      : appMode === "training" ? "header_training_subtext" : "header_subtext";
+      : appMode === "training" ? (isSelfGuidedGpsTraining() ? "training_method_self_header" : "header_training_subtext") : "header_subtext";
   if (hint) hint.textContent = t(guidanceKey);
   // 文の折り返しで高さが変わった場合も、地図がヘッダーに隠れないようにする。
   if (typeof updateLayoutHeightVars === "function") updateLayoutHeightVars();
@@ -5580,6 +5872,10 @@ function setAppMode(mode) {
   if (reportSubmitState === "sending") return;
   if (isGpsTrainingActive() && mode !== "training") return;
   if (mode === "training" && !ensureGpsTrainingResearchConsent(() => setAppMode("training"))) return;
+  if (mode === "training" && !gpsTrainingMethod) {
+    openGpsTrainingMethodDialog(() => setAppMode("training"));
+    return;
+  }
   appMode = ["report", "tourism", "training"].includes(mode) ? mode : "evacuation";
   setEvacuationMarkerEmphasisForMode(appMode === "tourism");
   setCommunityReportMarkersVisible(appMode === "report");
@@ -7496,6 +7792,8 @@ function setupBuildingForm() {
 
 
 /* ========== 公開 ========== */
+window.openGpsTrainingMethodDialog = openGpsTrainingMethodDialog;
+window.isSelfGuidedGpsTraining = isSelfGuidedGpsTraining;
 window.initMap = initMap;
 window.useCurrentLocation = useCurrentLocation;
 window.launchGoogleMap = launchGoogleMap;

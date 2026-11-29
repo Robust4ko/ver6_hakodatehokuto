@@ -2,7 +2,7 @@
 // 接続先と公開用キー、匿名認証処理は supabase_reports.js のものを共用する。
 async function saveGpsTrainingLog(training) {
   const idPattern = /^training-\d{14}-[a-z0-9]{6}$/;
-  if (!training || !idPattern.test(training.trainingId) ||
+  if (!training || !["with_app", "without_app"].includes(training.trainingMethod) || !idPattern.test(training.trainingId) ||
       !Number.isFinite(training.elapsedSeconds) || training.elapsedSeconds < 0 ||
       !Number.isFinite(training.distanceMeters) || training.distanceMeters < 0 ||
       !Array.isArray(training.points) || training.points.length < 1 ||
@@ -30,15 +30,28 @@ async function saveGpsTrainingLog(training) {
 
   await ensureCommunitySession();
   const client = getCommunitySupabaseClient();
-  const { error } = await client.rpc("save_gps_training", {
+  const parameters = {
+    p_training_method: training.trainingMethod,
     p_training_id: training.trainingId,
     p_started_at: training.startedAt,
     p_ended_at: training.endedAt,
     p_elapsed_seconds: Math.round(training.elapsedSeconds),
     p_distance_m: training.distanceMeters,
     p_points: points,
-  });
-  if (error) throw new Error("gps_training_save_rejected");
+  };
+  const contactEmail = typeof training.contactEmail === "string" ? training.contactEmail.trim() : null;
+  if (contactEmail && !isValidGpsTrainingContactEmail(contactEmail)) throw new Error("invalid_gps_training_email");
+  if (training.survey) {
+    parameters.p_survey = training.survey;
+    parameters.p_email = contactEmail;
+  }
+  const { error } = await client.rpc(training.survey
+    ? "save_gps_training_survey_v3"
+    : "save_gps_training_with_method", parameters);
+  if (error) {
+    if (error.code === "PGRST202") throw new Error("gps_training_setup_required");
+    throw new Error("gps_training_save_rejected");
+  }
 }
 
 // 謝金の連絡先。入力値をログや端末の永続領域へ保存しない。

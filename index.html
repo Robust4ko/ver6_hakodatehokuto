@@ -7532,6 +7532,93 @@
       #training-feedback-question{font-size:1.05rem}
     }
 
+
+    /* 実験条件の選択。自力避難では、画面から避難先を知れないよう地図全体を隠す。 */
+    #training-method-dialog, #training-self-finish-dialog {
+      box-sizing: border-box; width: min(480px, calc(100vw - 24px));
+      max-height: calc(100dvh - 24px); padding: 28px 24px 22px; overflow-y: auto;
+      border: 0; border-radius: 26px; color: #173746; background: #fff;
+      box-shadow: 0 22px 70px rgba(7, 30, 42, .3);
+    }
+    #training-method-dialog::backdrop, #training-self-finish-dialog::backdrop { background: #173746; }
+    body:has(#training-intro-dialog[open]) .map-area { visibility: hidden; }
+    .training-method-kicker {
+      display: inline-block; margin: 0 0 13px; padding: 5px 11px;
+      border-radius: 20px; background: #e6f6ff; color: #086d9e;
+      font-size: .74rem; font-weight: 800; letter-spacing: .03em;
+    }
+    #training-method-title, #training-self-finish-title { margin: 0 0 8px; font-size: 1.5rem; line-height: 1.4; }
+    .training-method-lead { margin: 0 0 23px; color: #61717c; font-size: .88rem; line-height: 1.65; }
+    .training-method-option {
+      display: grid; grid-template-columns: 48px minmax(0, 1fr) 12px; align-items: center;
+      gap: 13px; box-sizing: border-box; width: 100%; min-height: 115px;
+      margin-top: 13px; padding: 18px 16px; border: 2px solid #a7d6ed; border-radius: 18px;
+      background: #eff9ff; color: #125478; font: inherit; text-align: left; cursor: pointer;
+      box-shadow: 0 4px 0 #d4eaf5; transition: transform .15s ease, box-shadow .15s ease;
+    }
+    .training-method-option strong { display: block; font-size: 1.04rem; line-height: 1.45; }
+    .training-method-option .training-method-note { display: block; white-space: pre-line; margin-top: 7px; color: #526b79; font-size: .8rem; line-height: 1.6; }
+    .training-method-icon { display: grid; place-items: center; width: 48px; height: 52px; border-radius: 14px; background: #d5efff; color: #0874af; }
+    .training-method-icon svg { width: 33px; height: 33px; }
+    .training-method-chevron { width: 8px; height: 8px; border-right: 2px solid currentColor; border-top: 2px solid currentColor; transform: rotate(45deg); }
+    .training-method-option[data-training-method="without_app"] { background: #fff9e9; border-color: #edd38d; color: #795119; box-shadow: 0 4px 0 #f0e3bc; }
+    .training-method-option[data-training-method="without_app"] .training-method-icon { background: #ffebac; color: #996820; }
+    .training-method-option[data-training-method="without_app"] .training-method-note { color: #7b6849; }
+    .training-method-option:active { transform: translateY(3px); box-shadow: 0 1px 0 #d4eaf5; }
+    .training-method-option:focus-visible, #training-method-back:focus-visible { outline: 3px solid #e4b000; outline-offset: 3px; }
+    #training-method-back { width: 100%; margin-top: 23px; padding: 10px; border: 0; background: #fff; color: #64747d; font: inherit; font-size: .85rem; cursor: pointer; }
+    #training-self-finish-dialog .training-method-kicker { background: #e6f7ec; color: #237347; }
+    #training-self-finish-exit { min-height: 92px; border-color: #d9e1e5; background: #f8fafb; color: #4c626e; box-shadow: 0 4px 0 #e9eef0; }
+    #training-self-finish-exit .training-method-icon { background: #e6edf1; color: #607783; }
+    #training-self-finish-dialog button:disabled { opacity: .55; cursor: wait; transform: none; }
+    #training-self-finish-status { margin: 20px 0 0; color: #126f54; font-size: .85rem; line-height: 1.6; }
+    #training-self-finish-status[data-error="true"] { color: #ac312e; }
+    #training-self-finish-status[hidden] { display: none; }
+    #gps-training-self-view[hidden] { display: none; }
+    #gps-training-self-view { position: absolute; inset: 0; box-sizing: border-box; padding: 110px 24px 24px; overflow-y: auto; background: #f1f6f4; color: #214135; }
+    .gps-training-self-copy { max-width: 420px; margin: auto; }
+    #gps-training-self-view h2 { margin: 0 0 15px; font-size: 1.55rem; }
+    #gps-training-self-view p { line-height: 1.85; font-size: .95rem; }
+    #gps-training-self-status { margin-top: 22px; padding: 15px; border-left: 4px solid #087f5b; background: #fff; font-weight: 700; }
+    body.gps-training-self .map-area > :not(#gps-training-self-view):not(#gps-training-step),
+    body.gps-training-self .info-area .inner > h2,
+    body.gps-training-self #nearest-destination,
+    body.gps-training-self .info-area .button-row,
+    body.gps-training-self .gps-training-description,
+    body.gps-training-self .gps-training-stat:has(#gps-training-route-remaining) { display: none !important; }
+    body.gps-training-self #gps-training-step { top: 12px; }
+    body.gps-training-self .gps-training-stats { grid-template-columns: 1fr; }
+    @media (max-width: 480px) {
+      #training-method-dialog, #training-self-finish-dialog { padding: 24px 18px 18px; }
+      #training-method-title, #training-self-finish-title { font-size: 1.3rem; }
+      .training-method-option { padding: 16px 13px; gap: 11px; }
+      .training-method-option strong { font-size: .98rem; }
+      .training-method-option .training-method-note { font-size: .77rem; }
+      .training-method-option { grid-template-columns: 43px minmax(0, 1fr) 8px; }
+      .training-method-icon { width: 43px; height: 48px; }
+      .training-method-icon svg { width: 30px; height: 30px; }
+      #gps-training-self-view { padding: 110px 20px 15px; }
+      #gps-training-self-view h2 { font-size: 1.3rem; }
+    }
+
+    /* 評価は従来の丸い1〜5ボタン。属性だけ文字の選択肢を使う。 */
+    #training-feedback-dialog [hidden] { display: none !important; }
+    #training-feedback-dialog[data-survey-phase="profile"]::backdrop { background: #173746; backdrop-filter: none; }
+    .training-survey-context:empty { display: none; }
+
+    .training-survey-context { display: inline-block; margin: 12px 0 0; padding: 5px 10px; border-radius: 20px; background: #edf6f3; color: #3b7060; font-size: .73rem; font-weight: 700; }
+    .training-survey-choices { display: grid; gap: 8px; }
+    .training-survey-choices.is-age { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .training-survey-choice { width: 100%; min-height: 45px; padding: 10px 12px; border: 1.5px solid #d6e2df; border-radius: 11px; background: #fff; color: #245043; font: inherit; font-size: .9rem; font-weight: 700; text-align: left; cursor: pointer; }
+    .training-survey-choice[aria-pressed="true"], .training-survey-choice:active { border-color: #079775; background: #e8f8f3; }
+    .training-survey-choice:focus-visible { outline: 2px solid #079775; outline-offset: 2px; }
+    .training-survey-scale-item { min-width: 0; }
+    .training-survey-scale-item .training-feedback-option { width: 100%; }
+    .training-survey-caption { display: block; margin-top: 8px; color: #526d64; font-size: .66rem; line-height: 1.45; text-align: center; overflow-wrap: anywhere; text-wrap: balance; }
+    .training-survey-extra { display: flex; justify-content: center; flex-wrap: wrap; gap: 10px; margin-top: 20px; }
+    .training-survey-extra button { min-height: 38px; padding: 6px 12px; border: 1px solid #dce5e2; border-radius: 20px; background: #f8faf9; color: #60776d; font: inherit; font-size: .77rem; cursor: pointer; }
+    .training-survey-back { display: block; margin: 17px 0 8px; padding: 6px 0; border: 0; background: none; color: #587469; font: inherit; font-size: .77rem; text-decoration: underline; cursor: pointer; }
+    .training-survey-back[hidden] { display: none; }
   </style>
 </head>
 <body>
@@ -7697,6 +7784,7 @@
         <h2 id="training-feedback-title" data-i18n="training_feedback_title">アンケートのご協力をお願いします！</h2>
         <button id="training-feedback-close" type="button" aria-label="閉じる">×</button>
       </div>
+      <p id="training-feedback-context" class="training-survey-context"></p>
       <p class="training-feedback-lead" data-i18n="training_feedback_lead">あてはまる数字を選んでください。</p>
       <div class="training-feedback-progress" aria-hidden="true">
         <span class="training-feedback-progress-track"><span id="training-feedback-progress-bar"></span></span>
@@ -7704,10 +7792,11 @@
       </div>
       <h3 id="training-feedback-question"></h3>
       <div id="training-feedback-options"></div>
+      <button id="training-feedback-back" class="training-survey-back" type="button" hidden>前の質問へ</button>
       <section id="training-feedback-contact" hidden>
         <label for="training-feedback-email" data-i18n="training_feedback_email_label">メールアドレス</label>
         <input id="training-feedback-email" type="email" inputmode="email" autocomplete="email" autocapitalize="none" spellcheck="false" maxlength="254" required placeholder="name@example.com" aria-describedby="training-feedback-email-note">
-        <p id="training-feedback-email-note" class="training-feedback-lead" data-i18n="training_feedback_email_note">入力は任意です。謝金の連絡・お渡しにのみ使用し、一般公開しません。メールなしでも回答は保存できます。</p>
+        <p id="training-feedback-email-note" class="training-feedback-lead" data-i18n="training_feedback_email_note">メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。</p>
       </section>
       <p id="training-feedback-error" role="alert" hidden></p>
       <button id="training-feedback-save" type="button" hidden data-i18n="training_feedback_save">記録と回答を保存する</button>
@@ -7754,7 +7843,7 @@
           <span class="welcome-mode-icon" aria-hidden="true"><img src="./onboarding_evacuation.svg" alt=""></span>
           <span class="welcome-mode-copy">
             <span class="welcome-mode-title" data-i18n="welcome_training_title">避難訓練を始める</span>
-            <span class="welcome-mode-text" data-i18n="welcome_training_text">経路を選び、GPSで時間と移動経路を記録します。</span>
+            <span class="welcome-mode-text" data-i18n="welcome_training_text">避難方法を選んで、実際に歩く体験ができます。</span>
           </span>
         </button>
       </div>
@@ -7907,8 +7996,8 @@
         <p data-consent-ja="研究名：防災ロバストコンパクトシティの構築" data-consent-en="Research title: Development of a Disaster-Resilient Robust Compact City">研究名：防災ロバストコンパクトシティの構築</p>
         <p data-consent-ja="北海道大学 都市地域デザイン学研究室では、土地勘のない方にも分かりやすい津波避難支援を目指し、「逃げるーと」の使いやすさや避難行動を調べています。記録と回答は、その分析と改善に利用します。" data-consent-en="The Urban and Regional Design Laboratory at Hokkaido University studies how NigeRoute supports tsunami evacuation, particularly for visitors unfamiliar with the area. Records and answers will be used to analyse evacuation behaviour and improve the app.">北海道大学 都市地域デザイン学研究室では、土地勘のない方にも分かりやすい津波避難支援を目指し、「逃げるーと」の使いやすさや避難行動を調べています。記録と回答は、その分析と改善に利用します。</p>
         <h3 data-consent-ja="記録・収集する情報" data-consent-en="Information collected">記録・収集する情報</h3>
-        <p data-consent-ja="同意後、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。" data-consent-en="After you agree, your current location is used to find a route. Research GPS recording runs only from “Start evacuation drill” to “Finish drill.” Location permission on your device is also required.">同意後、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。</p>
-        <p data-consent-ja="位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、５問のアンケート回答を扱います。" data-consent-en="Data include latitude and longitude, timestamps, location accuracy, altitude, heading and speed when available, route, distance, duration, drill ID, an authentication identifier, and answers to the five-question survey.">位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、５問のアンケート回答を扱います。</p>
+        <p data-consent-ja="アプリの案内を使う場合は、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。" data-consent-en="If you use app guidance, your current location is used to find a route. Research GPS recording runs only from “Start evacuation drill” to “Finish drill.” Location permission on your device is also required.">アプリの案内を使う場合は、経路検索に現在地を利用します。研究用のGPS記録は「避難訓練を開始」から「訓練終了」までです。端末の位置情報の許可も必要です。</p>
+        <p data-consent-ja="位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、選択した避難方法（アプリあり・なし）、回答した場合の年代・来訪経験・土地勘などの体験前の質問と、体験後のアンケート回答を扱います。" data-consent-en="Data include latitude and longitude, timestamps, location accuracy, altitude, heading and speed when available, route, distance, duration, drill ID, an authentication identifier, the selected method (with or without app guidance), and, if provided, pre-trial answers about age group, visits and local familiarity, and post-trial survey answers.">位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、選択した避難方法（アプリあり・なし）、回答した場合の年代・来訪経験・土地勘などの体験前の質問と、体験後のアンケート回答を扱います。</p>
         <p data-consent-ja="訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。" data-consent-en="After the drill, tapping Save sends the GPS record and your answers over the internet to the research database (Supabase). You can also skip the survey and save only your GPS record.">訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。</p>
         <p data-consent-ja="謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。" data-consent-en="After the survey, you may optionally provide an email address if you wish to be contacted about the participation reward. It is used only to contact you about and deliver the reward, and is not made public. You can take part in the drill and survey without providing an email address.">謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。</p>
         <h3 data-consent-ja="個人情報の取扱い" data-consent-en="Privacy and personal data">個人情報の取扱い</h3>
@@ -7941,6 +8030,43 @@
   </dialog>
 
   <!-- 避難訓練を選んだ人だけに表示する、開始前の3ステップ案内 -->
+
+  <!-- アプリあり・なしのGPS計測を、研究説明の確認後に選択する。 -->
+  <dialog id="training-method-dialog" aria-labelledby="training-method-title" aria-describedby="training-method-lead">
+    <p class="training-method-kicker" data-i18n="training_method_kicker">選べる２つの避難体験</p>
+    <h2 id="training-method-title" data-i18n="training_method_title">避難体験をはじめよう！</h2>
+    <p id="training-method-lead" class="training-method-lead" data-i18n="training_method_lead">どちらの方法で体験しますか？</p>
+    <button type="button" class="training-method-option"  data-training-method="without_app">
+      <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="23" cy="7" r="3" fill="currentColor" stroke="none"/><path d="m16 17 6-4 5 8 6 2M22 14l-4 11 7 6 1 7M18 25l-7 11M16 17l-4 7"/></svg></span>
+      <span class="training-method-copy"><strong data-i18n="training_method_without_app"></strong><span class="training-method-note" data-i18n="training_method_without_app_note"></span></span>
+      <span class="training-method-chevron" aria-hidden="true"></span>
+    </button>
+    <button type="button" class="training-method-option"  data-training-method="with_app">
+      <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 10-4 10 4 10-4v25l-10 4-10-4-10 4zM15 7v25M25 24v12"/><path d="M30 14c0 4-5 8-5 8s-5-4-5-8a5 5 0 0 1 10 0z" fill="#fff"/><circle cx="25" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+      <span class="training-method-copy"><strong data-i18n="training_method_with_app"></strong><span class="training-method-note" data-i18n="training_method_with_app_note"></span></span>
+      <span class="training-method-chevron" aria-hidden="true"></span>
+    </button>
+    <button id="training-method-back" type="button" data-i18n="training_method_back">前の画面へ</button>
+  </dialog>
+
+
+  <dialog id="training-self-finish-dialog" aria-labelledby="training-self-finish-title" aria-describedby="training-self-finish-lead">
+    <p class="training-method-kicker" data-i18n="training_self_finish_kicker">自力での避難体験</p>
+    <h2 id="training-self-finish-title" data-i18n="training_self_finish_title">次はどうしますか？</h2>
+    <p id="training-self-finish-lead" class="training-method-lead" data-i18n="training_self_finish_lead">今回の記録を保存してから進みます。</p>
+    <button id="training-self-finish-next" type="button" class="training-method-option">
+      <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m5 11 10-4 10 4 10-4v25l-10 4-10-4-10 4zM15 7v25M25 24v12"/><path d="M30 14c0 4-5 8-5 8s-5-4-5-8a5 5 0 0 1 10 0z" fill="#fff"/><circle cx="25" cy="14" r="1.5" fill="currentColor" stroke="none"/></svg></span>
+      <span class="training-method-copy"><strong data-i18n="training_self_finish_next">次はアプリの案内で体験する</strong><span class="training-method-note" data-i18n="training_self_finish_next_note">避難先と経路を、地図で確認しながら歩きます。</span></span>
+      <span class="training-method-chevron" aria-hidden="true"></span>
+    </button>
+    <button id="training-self-finish-exit" type="button" class="training-method-option">
+      <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="m6 18 14-12 14 12M10 17v17h20V17M17 34V23h7v11"/></svg></span>
+      <span class="training-method-copy"><strong data-i18n="training_self_finish_exit">体験を終了する</strong><span class="training-method-note" data-i18n="training_self_finish_exit_note">保存して、通常の避難マップに戻ります。</span></span>
+      <span class="training-method-chevron" aria-hidden="true"></span>
+    </button>
+    <p id="training-self-finish-status" role="status" hidden></p>
+  </dialog>
+
   <dialog id="training-intro-dialog" aria-labelledby="training-intro-title">
     <div class="training-intro-hero">
       <p class="training-intro-kicker" data-training-ja="EVACUATION DRILL" data-training-en="EVACUATION DRILL">EVACUATION DRILL</p>
@@ -8108,6 +8234,14 @@
   <div class="container">
     <div class="map-area">
       <div id="map" role="application" aria-label="map"></div>
+      <section id="gps-training-self-view" hidden aria-labelledby="gps-training-self-title">
+        <div class="gps-training-self-copy">
+          <h2 id="gps-training-self-title" data-i18n="training_method_self_title">自力で避難する</h2>
+          <p data-i18n="training_method_self_lead">アプリの地図・避難先・経路は表示しません。周囲の案内や標識を頼りに、安全に歩いてください。</p>
+          <p id="gps-training-self-status" role="status"></p>
+        </div>
+      </section>
+
 
 
 
@@ -10859,8 +10993,9 @@
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
- <script src="./supabase_gps.js?v=20261111-1"></script>
- <script src="./map_eva.js?v=20261111-1"></script>
+ <script src="./supabase_gps.js?v=20261128-1"></script>
+ <script src="./map_eva.js?v=20261129-1"></script>
+ <script src="./training_survey.js?v=20261129-1"></script>
 
 
 
@@ -10999,7 +11134,7 @@
       const agreeButton = document.getElementById("training-consent-agree");
       const hint = document.getElementById("training-consent-hint");
       const status = document.getElementById("training-consent-read-status");
-      const version = "2026-11-11.v3";
+      const version = "2026-11-28.v2";
       let acceptedRecord = null;
       let readToEnd = false;
       let continueAfterConsent = null;
@@ -11391,10 +11526,23 @@
         event.preventDefault();
         event.stopImmediatePropagation();
         closeDialog(welcomeDialog);
+        window.trainingSurvey?.prepareExperience();
         window.trainingResearchConsent.request(() => {
-          setIntroLanguage();
-          openDialog(introDialog);
-          window.requestAnimationFrame(() => introTitle?.focus());
+          window.openGpsTrainingMethodDialog(() => {
+            const selfGuided = gpsTrainingMethod === "without_app";
+            step1Title?.setAttribute("data-training-ja", selfGuided ? "避難先を表示せずに始める" : "現在地から避難先を探す");
+            step1Title?.setAttribute("data-training-en", selfGuided ? "Begin without app guidance" : "Find a route from your location");
+            step1Text?.setAttribute("data-training-ja", selfGuided ? "避難先と経路は表示しません。周囲の案内や標識を頼りに避難します。" : "現在地から近くの避難先と経路を表示します。");
+            step1Text?.setAttribute("data-training-en", selfGuided ? "No destinations or routes are shown. Use signs and information around you." : "Use your current location to show a nearby evacuation destination and route.");
+            goButton.setAttribute("data-training-ja", selfGuided ? "自力避難の画面へ" : "現在地から避難先を探す");
+            goButton.setAttribute("data-training-en", selfGuided ? "Continue without guidance" : "Find a route from my location");
+            const lead = introDialog.querySelector(".training-intro-lead");
+            lead?.setAttribute("data-training-ja", selfGuided ? "周囲の案内や標識を頼りに、安全に歩いてみましょう。" : "画面の案内に沿って、避難先まで安全に歩いてみましょう。");
+            lead?.setAttribute("data-training-en", selfGuided ? "Walk safely using signs and information around you." : "Follow the on-screen guidance and walk safely to the evacuation destination.");
+            setIntroLanguage();
+            openDialog(introDialog);
+            window.requestAnimationFrame(() => introTitle?.focus());
+          });
         }, { reset: typeof isGpsTrainingActive !== "function" || !isGpsTrainingActive() });
       }, true);
 
@@ -11528,6 +11676,10 @@
       goButton.addEventListener("click", () => {
         closeDialog(introDialog);
         if (typeof window.setAppMode === "function") window.setAppMode("training");
+        if (window.isSelfGuidedGpsTraining?.()) {
+          // 自力避難では現在地からの避難先検索を呼ばない。
+          return;
+        }
         if (isTrainingDemoView && typeof window.prepareGpsTrainingDemoScenario === "function") {
           window.prepareGpsTrainingDemoScenario();
         } else if (typeof window.useCurrentLocation === "function") {
