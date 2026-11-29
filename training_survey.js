@@ -1,4 +1,4 @@
-// 2026年度の観光客実験用アンケート。旧5問の記録・テーブルは変更しない。
+// 2026年度の観光客実験用アンケート。
 (() => {
   const VERSION = "2026-11-28.v1";
   const pick = (ja, en) => document.documentElement.lang === "en" ? en : ja;
@@ -33,9 +33,10 @@
       choice(3, "どちらともいえない", "Neither"), choice(4, "少し分かる", "Somewhat familiar"),
       choice(5, "よく分かる", "Very familiar")
     ]},
-    { id: "priorKnowledge", type: "choice", ja: "体験前から、この付近の津波避難先を知っていましたか？", en: "Before this trial, did you know a tsunami evacuation destination nearby?", options: [
-      choice("location", "場所まで知っていた", "Knew its location"), choice("name", "名前だけ知っていた", "Knew its name only"),
-      choice("unknown", "知らなかった", "Did not know one")
+    { id: "preDestinationClarity", type: "scale", captions: true, ja: "今いる場所からどこに避難すればよいかわかりますか？", en: "Do you know where to evacuate from your current location?", options: [
+      choice(1, "まったく分からない", "Do not know at all"), choice(2, "あまり分からない", "Not very sure"),
+      choice(3, "どちらともいえない", "Neither"), choice(4, "だいたい分かる", "Mostly know"),
+      choice(5, "はっきり分かる", "Know clearly")
     ]}
   ];
   const commonQuestions = [
@@ -50,13 +51,21 @@
       choice("with_help", "人に教わって操作できた", "With someone’s help"),
       choice("without_help", "自分だけで操作できた", "On my own")
     ]},
-    { id: "searchUsefulness", type: "scale", extra: true, ja: "近くの避難先を自動で探す機能は役立ちましたか？", en: "Was the automatic destination search useful?", options: usefulness },
     { id: "navigationUsefulness", type: "scale", extra: true, ja: "避難先までの道案内は役立ちましたか？", en: "Was the route guidance useful?", options: usefulness },
-    { id: "destinationNameUsefulness", type: "scale", extra: true, ja: "建物名・場所の名前は、避難先を見つける助けになりましたか？", en: "Did the building or place name help you find the destination?", options: usefulness },
     { id: "evacuationImage", type: "scale", ja: "アプリ使用前に比べ、避難行動のイメージが明確になりましたか？", en: "Compared with before using the app, is your idea of how to evacuate clearer?", options: [
       choice(1, "イメージしにくくなった", "Less clear"), choice(2, "ややイメージしにくくなった", "Somewhat less clear"),
       choice(3, "変わらない", "Unchanged"), choice(4, "やや明確になった", "Somewhat clearer"),
       choice(5, "明確になった", "Clearer")
+    ]},
+    { id: "reassurance", type: "scale", ja: "アプリにより、観光中や日常生活の安心感が高まりましたか？", en: "Did the app help you feel more at ease while sightseeing or in daily life?", options: [
+      choice(1, "安心感が下がった", "Felt less at ease"), choice(2, "やや下がった", "Felt somewhat less at ease"),
+      choice(3, "変わらない", "Unchanged"), choice(4, "やや高まった", "Felt somewhat more at ease"),
+      choice(5, "安心感が高まった", "Felt more at ease")
+    ]},
+    { id: "tourismUseIntention", type: "scale", ja: "観光中に津波が発生したら、アプリを利用したいと思いますか？", en: "Would you want to use the app if a tsunami occurred while you were sightseeing?", options: [
+      choice(1, "利用したいと思わない", "Would not want to use it"), choice(2, "あまり利用したいと思わない", "Probably would not want to use it"),
+      choice(3, "どちらともいえない", "Neither"), choice(4, "やや利用したい", "Probably would want to use it"),
+      choice(5, "利用したい", "Would want to use it")
     ]}
   ];
   let participantId = null, profile = {}, profileDone = false, trialOrder = 0;
