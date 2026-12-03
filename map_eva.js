@@ -878,6 +878,7 @@ function applyI18nToUI(){
       el.textContent = txt;
     }
   });
+  window.trainingSurvey?.refreshDraftEntry();
   updateModeGuidance();
   updateReportSelection();
   updateBuildingLocationUI();
@@ -940,6 +941,7 @@ function setupWelcomeDialog() {
 
   const openDialog = () => {
     if (dialog.open) return;
+    window.trainingSurvey?.refreshDraftEntry();
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
     window.requestAnimationFrame(() => title?.focus());
@@ -4280,6 +4282,7 @@ function stopGpsTraining() {
   if (gpsTrainingTimerId !== null) clearInterval(gpsTrainingTimerId);
   gpsTrainingTimerId = null;
   gpsTrainingStoppedAt = Date.now();
+  window.trainingSurvey?.saveDraft();
   setGpsTrainingStatus(wasDemo ? "gps_training_demo_finished"
     : isSelfGuidedGpsTraining() ? "training_method_self_stop" : "gps_training_finished");
   if (isSelfGuidedGpsTraining()) window.setTimeout(openGpsTrainingSelfFinish, 0);
@@ -4300,6 +4303,37 @@ function stopGpsTraining() {
 
 
 
+
+function getFinishedGpsTrainingDraft() {
+  if (!gpsTrainingStoppedAt || !gpsTrainingPoints.length || gpsTrainingIsDemo ||
+      gpsTrainingDatabaseState === "saved") return null;
+  return {
+    startedAt: gpsTrainingStartedAt,
+    stoppedAt: gpsTrainingStoppedAt,
+    points: gpsTrainingPoints,
+    distanceMeters: gpsTrainingDistanceMeters
+  };
+}
+
+function restoreFinishedGpsTrainingDraft(record, trial) {
+  if (isGpsTrainingActive() || gpsTrainingDatabaseState === "saving" || !trial?.id || trial.isDemo ||
+      !["with_app", "without_app"].includes(trial.method) || !record?.points?.length ||
+      !Number.isFinite(record.startedAt) || !Number.isFinite(record.stoppedAt) ||
+      !Number.isFinite(record.distanceMeters) || record.stoppedAt < record.startedAt) return false;
+  if (!window.trainingResearchConsent.resume(trial.consent)) return false;
+  gpsTrainingMethod = gpsTrainingSessionMethod = trial.method;
+  gpsTrainingSessionId = trial.id;
+  gpsTrainingSessionConsent = window.trainingResearchConsent.getRecord();
+  gpsTrainingStartedAt = record.startedAt;
+  gpsTrainingStoppedAt = record.stoppedAt;
+  gpsTrainingPoints = record.points;
+  gpsTrainingDistanceMeters = record.distanceMeters;
+  gpsTrainingDatabaseState = "idle";
+  gpsTrainingIsDemo = false;
+  setAppMode("training");
+  setGpsTrainingStatus(trial.method === "without_app" ? "training_method_self_stop" : "gps_training_finished");
+  return true;
+}
 
 async function uploadGpsTrainingToDatabase(feedback = null) {
   if (!gpsTrainingSessionConsent) return false;
@@ -4343,6 +4377,7 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
       contactEmail: feedback?.contactEmail || null,
     });
     gpsTrainingDatabaseState = "saved";
+    window.trainingSurvey?.clearSavedDraft();
     setGpsTrainingStatus("gps_training_uploaded");
     return true;
   } catch (error) {

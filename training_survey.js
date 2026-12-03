@@ -1,6 +1,9 @@
 // 2026年度の観光客実験用アンケート。
 (() => {
   const VERSION = "2026-11-28.v1";
+  const draftPath = window.location.pathname.replace(/\/index\.html$/, "/");
+  const DRAFT_KEY = "nigeroute.training-survey-draft.v1:" + draftPath;
+  const DRAFT_LIFETIME_MS = 24 * 60 * 60 * 1000;
   const pick = (ja, en) => document.documentElement.lang === "en" ? en : ja;
   const el = id => document.getElementById(id);
   const choice = (value, ja, en) => ({ value, ja, en });
@@ -72,6 +75,83 @@
   let trial = null, answers = {}, answered = false, answeredAt = null;
   let phase = null, step = 0, onProfileDone = null, saving = false;
 
+  function readDraft() {
+    if (IS_TRAINING_DEMO_VIEW) return null;
+    try {
+      const draft = JSON.parse(localStorage.getItem(DRAFT_KEY));
+      if (draft && (draft.version !== VERSION || !(draft.expiresAt > Date.now()))) {
+        localStorage.removeItem(DRAFT_KEY);
+        return null;
+      }
+      return draft;
+    } catch {
+      return null;
+    }
+  }
+
+  function refreshDraftEntry(draft = readDraft()) {
+    const button = el("welcome-training-start");
+    const discard = el("training-discard-draft");
+    if (!button || !discard) return;
+    button.querySelector(".welcome-mode-title").textContent = draft?.finished
+      ? pick("アンケートの続きから再開", "Resume the survey")
+      : draft ? pick("避難訓練の準備を再開", "Resume drill setup") : t("welcome_training_title");
+    button.querySelector(".welcome-mode-text").textContent = draft
+      ? pick("このブラウザに残っている回答を開きます。", "Open the answers saved in this browser.")
+      : t("welcome_training_text");
+    discard.textContent = pick("途中の回答・記録を削除する", "Discard saved answers and record");
+    discard.hidden = !draft;
+  }
+
+  function saveDraft() {
+    if (IS_TRAINING_DEMO_VIEW || !participantId || trial?.isDemo) return;
+    const gps = getFinishedGpsTrainingDraft();
+    if (!gps && phase !== "profile" && !profileDone) return;
+    const draft = {
+      version: VERSION,
+      expiresAt: Date.now() + DRAFT_LIFETIME_MS,
+      participantId, profile, profileDone, trialOrder, step,
+      finished: gps ? { trial, answers, answered, answeredAt, phase, gps } : null
+    };
+    try {
+      localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+    } catch {
+      // ブラウザが端末内保存を禁止した場合も、開いたページで回答・送信できる。
+      return;
+    }
+    refreshDraftEntry(draft);
+  }
+
+  function clearDraft(id) {
+    if (readDraft()?.participantId !== id) return false;
+    try {
+      localStorage.removeItem(DRAFT_KEY);
+    } catch {
+      return false;
+    }
+    refreshDraftEntry(null);
+    return true;
+  }
+
+  function restoreProfile(draft) {
+    participantId = draft.participantId;
+    profile = draft.profile;
+    profileDone = draft.profileDone;
+    trialOrder = draft.trialOrder;
+    step = draft.step;
+  }
+
+  function resumeFinishedDraft() {
+    const draft = readDraft();
+    const finished = draft?.finished;
+    if (!finished || saving || !restoreFinishedGpsTrainingDraft(finished.gps, finished.trial)) return false;
+    restoreProfile(draft);
+    ({ trial, answers, answered, answeredAt, phase } = finished);
+    if (trial.method === "without_app" && answered) openGpsTrainingSelfFinish();
+    else openPost();
+    return true;
+  }
+
   function questions() {
     if (phase === "profile") return profileQuestions.filter(q => q.id !== "visitExperience" || profile.visitPurpose !== "local");
     return trial?.method === "without_app" ? commonQuestions : [...commonQuestions, ...appQuestions];
@@ -82,12 +162,15 @@
     participantId = crypto.randomUUID();
     profile = {}; profileDone = false; trialOrder = 0; trial = null; answers = {};
     answered = false; answeredAt = null; phase = null; step = 0;
+    const draft = readDraft();
+    if (draft && !draft.finished) restoreProfile(draft);
     return true;
   }
   function openProfile(callback) {
     if (!participantId) prepareExperience();
     if (profileDone) { callback?.(); return; }
-    onProfileDone = callback; phase = "profile"; step = 0; render();
+    onProfileDone = callback; phase = "profile"; render();
+    saveDraft();
     if (!el("training-feedback-dialog").open) el("training-feedback-dialog").showModal();
   }
   function beginTrial(data) {
@@ -100,21 +183,29 @@
   }
   function finishProfile() {
     if (profile.visitPurpose === "local") delete profile.visitExperience;
-    profileDone = true; phase = null; el("training-feedback-dialog").close();
+    profileDone = true; phase = null; step = 0;
+    saveDraft();
+    el("training-feedback-dialog").close();
     const next = onProfileDone; onProfileDone = null; next?.();
   }
   function completePost() {
     answered = true; answeredAt = new Date().toISOString();
     if (trial?.method === "without_app") {
-      phase = null; el("training-feedback-dialog").close(); openGpsTrainingSelfFinish();
+      phase = null;
+      saveDraft();
+      el("training-feedback-dialog").close();
+      openGpsTrainingSelfFinish();
     } else {
-      phase = "contact"; render();
+      phase = "contact";
+      saveDraft();
+      render();
     }
   }
   function openPost() {
     if (!trial || !gpsTrainingStoppedAt || !gpsTrainingPoints.length) return;
     if (trial.method === "without_app" && answered) { openGpsTrainingSelfFinish(); return; }
-    phase = answered && trial.method === "with_app" ? "contact" : "post";
+    phase = answered && trial.method === "with_app" && phase !== "post" ? "contact" : "post";
+    saveDraft();
     render();
     if (!el("training-feedback-dialog").open) el("training-feedback-dialog").showModal();
   }
@@ -128,7 +219,9 @@
       if (phase === "profile") finishProfile(); else completePost();
       return;
     }
-    step += 1; render();
+    step += 1;
+    saveDraft();
+    render();
   }
   function render() {
     if (!phase) return;
@@ -224,6 +317,7 @@
     }
     if (trial?.method === "without_app") {
       answers = {}; answered = true; answeredAt = null; phase = null;
+      saveDraft();
       el("training-feedback-dialog").close(); openGpsTrainingSelfFinish(); return;
     }
     if (phase !== "contact" && includeAnswers) return;
@@ -261,10 +355,21 @@
     };
   }
   document.addEventListener("DOMContentLoaded", () => {
+    refreshDraftEntry();
+    el("training-discard-draft")?.addEventListener("click", () => {
+      const draft = readDraft();
+      if (!draft || saving || isGpsTrainingActive() || gpsTrainingDatabaseState === "saving") return;
+      if (!window.confirm(pick("このブラウザに残っている回答と記録を削除しますか？", "Discard the answers and record saved in this browser?"))) return;
+      if (clearDraft(draft.participantId) && draft.finished?.trial.id === gpsTrainingSessionId) {
+        gpsTrainingPoints = [];
+        finishGpsTrainingExperience();
+      }
+    });
     el("training-feedback-back")?.addEventListener("click", () => {
       if (saving) return;
       if (phase === "contact") { phase = "post"; step = questions().length - 1; }
       else if (step > 0) step -= 1;
+      saveDraft();
       render();
     });
     el("training-feedback-email")?.addEventListener("input", event => event.target.setCustomValidity(""));
@@ -278,6 +383,8 @@
   window.trainingSurvey = {
     version: VERSION, prepareExperience, openProfile, beginTrial, openPost, render, submit, payload,
     hasProfile: () => profileDone, isTrialAnswered: () => answered,
-    isSaving: () => saving
+    isSaving: () => saving,
+    saveDraft, resumeFinishedDraft, refreshDraftEntry,
+    clearSavedDraft: () => clearDraft(participantId)
   };
 })();

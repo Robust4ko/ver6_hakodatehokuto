@@ -460,6 +460,18 @@
     #welcome-start:hover { filter: brightness(.95); }
     #welcome-start:focus-visible { outline: 3px solid #003f7d; outline-offset: 2px; }
     .welcome-reopen-hint { margin: 10px 0 0; color: #6b7c89; font-size: .75rem; text-align: center; }
+    #training-discard-draft {
+      width: 100%;
+      min-height: 40px;
+      margin: 4px 0 0;
+      border: 0;
+      background: transparent;
+      color: #425565;
+      font: inherit;
+      font-size: .85rem;
+      text-decoration: underline;
+      cursor: pointer;
+    }
 
 
 
@@ -7948,6 +7960,7 @@
           </span>
         </button>
       </div>
+      <button id="training-discard-draft" type="button" hidden></button>
       <button id="welcome-start" type="button" data-i18n="welcome_start">地図を開く</button>
       <p class="welcome-reopen-hint" data-i18n="welcome_reopen_hint">この案内は右上の「？」からいつでも確認できます。</p>
     </div>
@@ -8101,6 +8114,7 @@
         <p data-consent-ja="位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、選択した避難方法（アプリあり・なし）、回答した場合の年代・来訪経験・土地勘などの体験前の質問と、体験後のアンケート回答を扱います。" data-consent-en="Data include latitude and longitude, timestamps, location accuracy, altitude, heading and speed when available, route, distance, duration, drill ID, an authentication identifier, the selected method (with or without app guidance), and, if provided, pre-trial answers about age group, visits and local familiarity, and post-trial survey answers.">位置（緯度・経度）、時刻、測位精度、取得できる場合の高度・移動方向・速度、移動経路・距離・時間、訓練番号と認証用識別子、選択した避難方法（アプリあり・なし）、回答した場合の年代・来訪経験・土地勘などの体験前の質問と、体験後のアンケート回答を扱います。</p>
         <p data-consent-ja="訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。" data-consent-en="After the drill, tapping Save sends the GPS record and your answers over the internet to the research database (Supabase). You can also skip the survey and save only your GPS record.">訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。</p>
         <p data-consent-ja="謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。" data-consent-en="After the survey, you may optionally provide an email address if you wish to be contacted about the participation reward. It is used only to contact you about and deliver the reward, and is not made public. You can take part in the drill and survey without providing an email address.">謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。</p>
+        <p data-consent-ja="途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。" data-consent-en="To let you resume later, this browser keeps a draft of your answers and finished GPS record for 24 hours. The draft is cleared after a successful submission or if you discard it from the welcome screen. Your email address is not included in the draft.">途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。</p>
         <h3 data-consent-ja="個人情報の取扱い" data-consent-en="Privacy and personal data">個人情報の取扱い</h3>
         <p data-consent-ja="取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。" data-consent-en="The research team manages your GPS records and survey answers and uses them within the scope of this study. GPS locations and timestamps may reveal your movements, so these data are handled with care for your privacy. When publishing research findings, we will take care to avoid identifying individuals and will aggregate or process the data as needed.">取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。</p>
         <h3 data-consent-ja="参加は任意です" data-consent-en="Participation is voluntary">参加は任意です</h3>
@@ -11094,8 +11108,8 @@
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261129-legacy-cleanup"></script>
- <script src="./map_eva.js?v=20261129-legacy-cleanup"></script>
- <script src="./training_survey.js?v=20261129-3"></script>
+ <script src="./map_eva.js?v=20261203-draft"></script>
+ <script src="./training_survey.js?v=20261203-draft"></script>
 
 
 
@@ -11225,7 +11239,7 @@
 
 
   <script>
-    // 同意は自動で再利用しない。説明の末尾確認とチェックの両方が必要。
+    // 新しい訓練では、説明の末尾確認とチェックの両方が必要。
     (() => {
       const dialog = document.getElementById("training-consent-dialog");
       const documentArea = document.getElementById("training-consent-document");
@@ -11234,7 +11248,7 @@
       const agreeButton = document.getElementById("training-consent-agree");
       const hint = document.getElementById("training-consent-hint");
       const status = document.getElementById("training-consent-read-status");
-      const version = "2026-11-28.v2";
+      const version = "2026-12-03.v3";
       let acceptedRecord = null;
       let readToEnd = false;
       let continueAfterConsent = null;
@@ -11275,6 +11289,12 @@
       window.trainingResearchConsent = {
         isAccepted: () => acceptedRecord !== null,
         getRecord: () => acceptedRecord,
+        resume(record) {
+          if (record?.version !== version || !Number.isFinite(Date.parse(record.acceptedAt)) ||
+              !["ja", "en"].includes(record.language)) return false;
+          acceptedRecord = Object.freeze(record);
+          return true;
+        },
         request(callback, { reset = false } = {}) {
           if (dialog.open) return;
           if (reset) acceptedRecord = null;
@@ -11630,6 +11650,7 @@
           return;
         }
         closeDialog(welcomeDialog);
+        if (window.trainingSurvey.resumeFinishedDraft()) return;
         window.trainingSurvey.prepareExperience();
         window.trainingResearchConsent.request(() => {
           window.openGpsTrainingMethodDialog(() => {
