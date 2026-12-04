@@ -4453,7 +4453,20 @@
 }
 
 #training-survey-preview-action { background: #006fd6; }
+#training-survey-preview-example {
+  min-height: 36px;
+  margin-top: 3px;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  color: #075599;
+  font: inherit;
+  font-size: .85rem;
+  text-decoration: underline;
+  cursor: pointer;
+}
 #training-survey-preview-action[hidden],
+#training-survey-preview-example[hidden],
 body.gps-training-survey-preview .info-area .use-location { display: none; }
 
 #open-google-maps-button[hidden] {
@@ -7260,6 +7273,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
     }
 
     /* 避難訓練を始める前に、全体の流れを短く示す案内 */
+    #training-survey-location-dialog,
     #training-intro-dialog {
       width: min(520px, calc(100% - 24px));
       max-height: calc(100dvh - 24px);
@@ -7272,6 +7286,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       color: #17221c;
       box-shadow: 0 22px 64px rgba(0, 36, 20, .38);
     }
+    #training-survey-location-dialog::backdrop,
     #training-intro-dialog::backdrop {
       background: rgba(7, 30, 52, .72);
       backdrop-filter: blur(3px);
@@ -7288,6 +7303,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       letter-spacing: .12em;
       opacity: .9;
     }
+    #training-survey-location-title,
     #training-intro-title {
       margin: 0;
       font-size: clamp(1.45rem, 5vw, 1.85rem);
@@ -7352,6 +7368,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       gap: 9px;
       margin-top: 16px;
     }
+    #training-survey-location-dialog button,
     #training-intro-go,
     #training-intro-back {
       width: 100%;
@@ -7367,11 +7384,29 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       color: #fff;
       box-shadow: 0 5px 14px rgba(8, 127, 91, .25);
     }
+    #training-survey-location-example,
+    #training-survey-location-back,
     #training-intro-back {
       border: 1px solid #cbd8d1;
       background: #fff;
       color: #3e5047;
     }
+    #training-survey-location-search {
+      border: 0;
+      background: #006fd6;
+      color: #fff;
+    }
+    #training-survey-location-search:disabled {
+      opacity: .65;
+      cursor: default;
+    }
+    #training-survey-location-status {
+      margin: 8px 0 0;
+      color: #365149;
+      font-size: .9rem;
+    }
+    #training-survey-location-status:empty { margin: 0; }
+    #training-survey-location-dialog button:focus-visible,
     #training-intro-go:focus-visible,
     #training-intro-back:focus-visible {
       outline: 3px solid #ffd43b;
@@ -7975,7 +8010,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
           <span class="welcome-mode-icon" aria-hidden="true"><img src="./onboarding_evacuation.svg" alt=""></span>
           <span class="welcome-mode-copy">
             <span class="welcome-mode-title" data-i18n="welcome_training_title">避難訓練を始める</span>
-            <span class="welcome-mode-text" data-i18n="welcome_training_text">避難方法を選んで、実際に歩く体験ができます。</span>
+            <span class="welcome-mode-text" data-i18n="welcome_training_text">避難体験・アンケートのみの方もこちら。</span>
           </span>
         </button>
       </div>
@@ -8134,7 +8169,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
         <p data-consent-ja="訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。" data-consent-en="After the drill, tapping Save sends the GPS record and your answers over the internet to the research database (Supabase). You can also skip the survey and save only your GPS record.">訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。</p>
         <p data-consent-ja="謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。" data-consent-en="After the survey, you may optionally provide an email address if you wish to be contacted about the participation reward. It is used only to contact you about and deliver the reward, and is not made public. You can take part in the drill and survey without providing an email address.">謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。</p>
         <p data-consent-ja="途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。" data-consent-en="To let you resume later, this browser keeps a draft of your answers and finished GPS record for 24 hours. The draft is cleared after a successful submission or if you discard it from the welcome screen. Your email address is not included in the draft.">途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。</p>
-        <p data-consent-ja="「アンケートのみ」を選ぶ場合は、地図で避難先と経路の表示例を確認し、アンケートに回答します。歩行やGPSの記録は行わず、メールアドレスの入力もありません。" data-consent-en="If you choose “Answer the survey only,” you view an example destination and route on the map, then answer the survey. There is no walk, GPS recording or email entry.">「アンケートのみ」を選ぶ場合は、地図で避難先と経路の表示例を確認し、アンケートに回答します。歩行やGPSの記録は行わず、メールアドレスの入力もありません。</p>
+        <p data-consent-ja="「アンケートのみ」を選ぶ場合は、現在地付近の避難先と経路、または函館の表示例を確認して回答します。現在地は避難先の検索にのみ利用します。歩行やGPSの記録、メールアドレスの入力はありません。" data-consent-en="If you choose “Answer the survey only,” you can see a nearby destination and route or view an example in Hakodate before answering. Your current location is used only to find an evacuation destination. There is no walk, GPS recording or email entry.">「アンケートのみ」を選ぶ場合は、現在地付近の避難先と経路、または函館の表示例を確認して回答します。現在地は避難先の検索にのみ利用します。歩行やGPSの記録、メールアドレスの入力はありません。</p>
         <h3 data-consent-ja="個人情報の取扱い" data-consent-en="Privacy and personal data">個人情報の取扱い</h3>
         <p data-consent-ja="取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。" data-consent-en="The research team manages your GPS records and survey answers and uses them within the scope of this study. GPS locations and timestamps may reveal your movements, so these data are handled with care for your privacy. When publishing research findings, we will take care to avoid identifying individuals and will aggregate or process the data as needed.">取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。</p>
         <h3 data-consent-ja="参加は任意です" data-consent-en="Participation is voluntary">参加は任意です</h3>
@@ -8206,6 +8241,20 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
     <p id="training-self-finish-status" role="status" hidden></p>
   </dialog>
 
+  <dialog id="training-survey-location-dialog" aria-labelledby="training-survey-location-title" aria-describedby="training-survey-location-intro">
+    <div class="training-intro-hero">
+      <h2 id="training-survey-location-title" data-i18n="training_survey_location_title">まずは避難先を見てみよう</h2>
+      <p id="training-survey-location-intro" class="training-intro-lead" data-i18n="training_survey_location_intro">地図で近くの避難先と経路を確認してから、アンケートに進みます。</p>
+    </div>
+    <div class="training-intro-body">
+      <div class="training-intro-actions">
+        <button id="training-survey-location-search" type="button" data-i18n="training_survey_location_search" autofocus>現在地から避難先を探す</button>
+        <button id="training-survey-location-example" type="button" data-i18n="training_survey_preview_example">函館の表示例を見る</button>
+        <button id="training-survey-location-back" type="button" data-i18n="training_method_back">前の画面へ</button>
+      </div>
+      <p id="training-survey-location-status" role="status"></p>
+    </div>
+  </dialog>
   <dialog id="training-intro-dialog" aria-labelledby="training-intro-title">
     <div class="training-intro-hero">
       <p class="training-intro-kicker" data-training-ja="EVACUATION DRILL" data-training-en="EVACUATION DRILL">EVACUATION DRILL</p>
@@ -10548,6 +10597,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
             Googleマップで開く
           </button>
         </div>
+        <button id="training-survey-preview-example" type="button" data-i18n="training_survey_preview_example" hidden>函館の表示例を見る</button>
         <details id="gps-training-panel" hidden>
           <summary id="gps-training-summary" data-i18n="gps_training_title">避難訓練</summary>
           <p class="gps-training-description" data-i18n="gps_training_description">避難経路を表示してから訓練を開始してください。移動経路と時間を記録します。</p>
@@ -11134,7 +11184,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261204-survey-preview"></script>
- <script src="./map_eva.js?v=20261204-survey-preview"></script>
+ <script src="./map_eva.js?v=20261204-survey-location"></script>
  <script src="./training_survey.js?v=20261204-survey-preview"></script>
 
 
@@ -11274,7 +11324,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       const agreeButton = document.getElementById("training-consent-agree");
       const hint = document.getElementById("training-consent-hint");
       const status = document.getElementById("training-consent-read-status");
-      const version = "2026-12-04.v4";
+      const version = "2026-12-04.v5";
       let acceptedRecord = null;
       let readToEnd = false;
       let continueAfterConsent = null;
@@ -11316,7 +11366,7 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
         isAccepted: () => acceptedRecord !== null,
         getRecord: () => acceptedRecord,
         resume(record) {
-          if (![version, "2026-12-03.v3"].includes(record?.version) || !Number.isFinite(Date.parse(record.acceptedAt)) ||
+          if (![version, "2026-12-04.v4", "2026-12-03.v3"].includes(record?.version) || !Number.isFinite(Date.parse(record.acceptedAt)) ||
               !["ja", "en"].includes(record.language)) return false;
           acceptedRecord = Object.freeze(record);
           return true;
