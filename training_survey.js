@@ -46,6 +46,12 @@
     { id: "destinationClarity", type: "scale", ja: "避難する場所を、迷わず決められた。", en: "I could decide where to evacuate without hesitation.", options: agreement },
     { id: "routeClarity", type: "scale", ja: "どの道を進めばよいか、迷わず判断できた。", en: "I could decide which way to go without hesitation.", options: agreement }
   ];
+  // 歩行を伴わない参加でも、利用意向に同じ選択肢を使う。
+  const tourismUseQuestion = { id: "tourismUseIntention", type: "scale", ja: "観光中に津波が発生したら、アプリを利用したいと思いますか？", en: "Would you want to use the app if a tsunami occurred while you were sightseeing?", options: [
+      choice(1, "利用したいと思わない", "Would not want to use it"), choice(2, "あまり利用したいと思わない", "Probably would not want to use it"),
+      choice(3, "どちらともいえない", "Neither"), choice(4, "やや利用したい", "Probably would want to use it"),
+      choice(5, "利用したい", "Would want to use it")
+    ]};
   const appQuestions = [
     { id: "operationStatus", type: "scale", captions: true, ja: "問題なく操作できましたか？", en: "Could you operate the app?", options: [
       choice("unable", "操作できない", "Unable"),
@@ -65,11 +71,7 @@
       choice(3, "変わらない", "Unchanged"), choice(4, "やや高まった", "Felt somewhat more at ease"),
       choice(5, "安心感が高まった", "Felt more at ease")
     ]},
-    { id: "tourismUseIntention", type: "scale", ja: "観光中に津波が発生したら、アプリを利用したいと思いますか？", en: "Would you want to use the app if a tsunami occurred while you were sightseeing?", options: [
-      choice(1, "利用したいと思わない", "Would not want to use it"), choice(2, "あまり利用したいと思わない", "Probably would not want to use it"),
-      choice(3, "どちらともいえない", "Neither"), choice(4, "やや利用したい", "Probably would want to use it"),
-      choice(5, "利用したい", "Would want to use it")
-    ]}
+    tourismUseQuestion
   ];
   let participantId = null, profile = {}, profileDone = false, trialOrder = 0;
   let trial = null, answers = {}, answered = false, answeredAt = null;
@@ -105,13 +107,14 @@
 
   function saveDraft() {
     if (IS_TRAINING_DEMO_VIEW || !participantId || trial?.isDemo) return;
-    const gps = getFinishedGpsTrainingDraft();
-    if (!gps && phase !== "profile" && !profileDone) return;
+    const surveyOnly = trial?.method === "survey_only";
+    const gps = surveyOnly ? null : getFinishedGpsTrainingDraft();
+    if (!gps && !surveyOnly && phase !== "profile" && !profileDone) return;
     const draft = {
       version: VERSION,
       expiresAt: Date.now() + DRAFT_LIFETIME_MS,
       participantId, profile, profileDone, trialOrder, step,
-      finished: gps ? { trial, answers, answered, answeredAt, phase, gps } : null
+      finished: gps || surveyOnly ? { trial, answers, answered, answeredAt, phase, gps } : null
     };
     try {
       localStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
@@ -144,7 +147,11 @@
   function resumeFinishedDraft() {
     const draft = readDraft();
     const finished = draft?.finished;
-    if (!finished || saving || !restoreFinishedGpsTrainingDraft(finished.gps, finished.trial)) return false;
+    if (!finished || saving || isGpsTrainingActive()) return false;
+    const restored = finished.trial.method === "survey_only"
+      ? window.trainingResearchConsent.resume(finished.trial.consent)
+      : restoreFinishedGpsTrainingDraft(finished.gps, finished.trial);
+    if (!restored) return false;
     restoreProfile(draft);
     ({ trial, answers, answered, answeredAt, phase } = finished);
     if (trial.method === "without_app" && answered) openGpsTrainingSelfFinish();
@@ -154,6 +161,7 @@
 
   function questions() {
     if (phase === "profile") return profileQuestions.filter(q => q.id !== "visitExperience" || profile.visitPurpose !== "local");
+    if (trial?.method === "survey_only") return [tourismUseQuestion];
     return trial?.method === "without_app" ? commonQuestions : [...commonQuestions, ...appQuestions];
   }
   function prepareExperience() {
@@ -201,10 +209,17 @@
       render();
     }
   }
+  function openSurveyOnly() {
+    const consent = window.trainingResearchConsent.getRecord();
+    if (IS_TRAINING_DEMO_VIEW || !consent || !profileDone) return;
+    beginTrial({ id: crypto.randomUUID(), method: "survey_only", consent });
+    openPost();
+  }
+
   function openPost() {
-    if (!trial || !gpsTrainingStoppedAt || !gpsTrainingPoints.length) return;
+    if (!trial || (trial.method !== "survey_only" && (!gpsTrainingStoppedAt || !gpsTrainingPoints.length))) return;
     if (trial.method === "without_app" && answered) { openGpsTrainingSelfFinish(); return; }
-    phase = answered && trial.method === "with_app" && phase !== "post" ? "contact" : "post";
+    phase = answered && phase !== "post" ? "contact" : "post";
     saveDraft();
     render();
     if (!el("training-feedback-dialog").open) el("training-feedback-dialog").showModal();
@@ -226,21 +241,23 @@
   function render() {
     if (!phase) return;
     const list = questions(), contact = phase === "contact", before = phase === "profile";
+    const surveyOnly = trial?.method === "survey_only";
     const dialog = el("training-feedback-dialog"), options = el("training-feedback-options");
     const title = el("training-feedback-title"), save = el("training-feedback-save"), skip = el("training-feedback-skip");
     if (!dialog || !options) return;
     dialog.dataset.surveyPhase = phase;
     title.textContent = before ? pick("体験前に、少し教えてください", "Before you begin") : pick("アンケートのご協力をお願いします！", "Quick survey");
     el("training-feedback-context").textContent = before ? pick("体験前の質問", "Before the trial")
+      : surveyOnly ? pick("アンケートのみ", "Survey only")
       : trial?.method === "without_app" ? pick("自力での体験について", "Without app guidance") : pick("アプリ案内での体験について", "With app guidance");
     el("training-feedback-context").hidden = before;
-    el("training-feedback-contact").hidden = !contact || !!trial?.isDemo;
+    el("training-feedback-contact").hidden = !contact || surveyOnly || !!trial?.isDemo;
     const visibleStep = contact ? list.length : Math.min(step + 1, list.length);
     el("training-feedback-progress-text").textContent = visibleStep + "/" + list.length;
     el("training-feedback-progress-bar").style.width = (visibleStep / list.length * 100) + "%";
     options.replaceChildren();
     save.hidden = !contact;
-    skip.hidden = false;
+    skip.hidden = surveyOnly;
     skip.disabled = saving;
     save.disabled = saving;
     el("training-feedback-back").hidden = contact ? false : step === 0;
@@ -250,6 +267,11 @@
     const lead = dialog.querySelector(".training-feedback-card > .training-feedback-lead");
     lead.hidden = true;
     if (contact) {
+      if (surveyOnly) {
+        el("training-feedback-question").textContent = pick("回答は以上です", "All questions answered");
+        save.textContent = pick("回答を保存する", "Save answers");
+        return;
+      }
       el("training-feedback-question").textContent = trial?.isDemo ? pick("回答は以上です", "All questions answered") : pick("謝金の連絡先（任意）", "Reward contact (optional)");
       save.textContent = trial?.isDemo ? pick("回答して終了", "Finish") : pick("回答・連絡先を保存する", "Save answers and contact");
       skip.textContent = trial?.isDemo ? pick("回答せず終了", "Finish without answers") : pick("メールを入力せず回答を保存", "Save answers without an email");
@@ -320,18 +342,32 @@
       saveDraft();
       el("training-feedback-dialog").close(); openGpsTrainingSelfFinish(); return;
     }
-    if (phase !== "contact" && includeAnswers) return;
+    const surveyOnly = trial?.method === "survey_only";
+    if ((includeAnswers && phase !== "contact") || (surveyOnly && !includeAnswers)) return;
     let email = null;
     const input = el("training-feedback-email"), error = el("training-feedback-error");
     error.hidden = true;
-    if (includeAnswers && !skipEmail) {
+    if (includeAnswers && !skipEmail && !surveyOnly) {
       email = input.value.trim();
       input.setCustomValidity(isValidGpsTrainingContactEmail(email) ? "" : pick("メールアドレスを正しく入力してください。", "Enter a valid email address."));
       if (!input.reportValidity()) return;
     }
     const feedback = { surveyAnswers: includeAnswers ? { ...answers } : {}, contactEmail: email };
     saving = true; render(); input.disabled = true;
-    const saved = await uploadGpsTrainingToDatabase(feedback);
+    let saved = false;
+    let setupRequired = false;
+    if (surveyOnly) {
+      try {
+        await saveTrainingSurveyOnly(trial.id, payload(feedback));
+        clearDraft(participantId);
+        saved = true;
+      } catch (error) {
+        setupRequired = error?.message === "gps_training_setup_required";
+      }
+    } else {
+      saved = await uploadGpsTrainingToDatabase(feedback);
+      setupRequired = gpsTrainingStatusKey === "training_method_setup_required";
+    }
     saving = false; input.disabled = false; render();
     if (saved) {
       input.value = "";
@@ -339,7 +375,7 @@
       el("training-feedback-dialog").close();
       finishGpsTrainingExperience();
     } else {
-      error.textContent = gpsTrainingStatusKey === "training_method_setup_required"
+      error.textContent = setupRequired
         ? pick("保存先の更新が必要です。研究担当者にお知らせください。入力内容は残っています。", "The database needs an update. Please contact the research team. Your entries are still here.")
         : pick("保存できませんでした。入力内容は残っています。通信状況を確認して、もう一度お試しください。", "Could not save. Your entries are still here. Check your connection and try again.");
       error.hidden = false;
@@ -381,7 +417,7 @@
     });
   });
   window.trainingSurvey = {
-    version: VERSION, prepareExperience, openProfile, beginTrial, openPost, render, submit, payload,
+    version: VERSION, prepareExperience, openProfile, beginTrial, openPost, openSurveyOnly, render, submit, payload,
     hasProfile: () => profileDone, isTrialAnswered: () => answered,
     isSaving: () => saving,
     saveDraft, resumeFinishedDraft, refreshDraftEntry,

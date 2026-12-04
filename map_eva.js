@@ -100,6 +100,11 @@ let gpsTrainingPolyline = null;
 let gpsTrainingMarker = null;
 let gpsTrainingAccuracyCircle = null;
 let gpsTrainingDisplayHeading = null;
+const GPS_TRAINING_RECENTER_DELAY_MS = 8000;
+let gpsTrainingCameraPaused = false;
+let gpsTrainingMapDragging = false;
+let gpsTrainingMapPinching = false;
+let gpsTrainingRecenterTimer = null;
 let gpsTrainingHeadingSamples = [];
 let gpsTrainingDeviceHeading = null;
 let gpsTrainingOrientationListening = false;
@@ -365,7 +370,9 @@ const I18N = {
     training_self_finish_error: "保存できませんでした。記録は残っています。通信状況を確認して、もう一度お選びください。",
     training_self_finish_no_points: "位置情報を取得できなかったため、この体験の記録は保存されません。次へ進むか、終了してください。",
     training_method_title: "避難体験をはじめよう！",
-    training_method_lead: "どちらの方法で体験しますか？",
+    training_method_lead: "参加方法を選んでください。",
+    training_method_survey_only: "アンケートだけ答える",
+    training_method_survey_only_note: "歩かずに、津波避難についての質問に答えます。",
     training_method_with_app: "アプリで避難",
     training_method_with_app_note: "近くの避難先と経路を地図に表示します。",
     training_method_without_app: "自力で避難",
@@ -673,7 +680,9 @@ const I18N = {
     training_self_finish_error: "Could not save. Your record is still here. Check your connection and select an option again.",
     training_self_finish_no_points: "No location was recorded, so this trial cannot be saved. You can continue or finish.",
     training_method_title: "Try an evacuation walk!",
-    training_method_lead: "How would you like to try it?",
+    training_method_lead: "How would you like to take part?",
+    training_method_survey_only: "Answer the survey only",
+    training_method_survey_only_note: "Answer questions about tsunami evacuation without taking the walk.",
     training_method_with_app: "Follow the app",
     training_method_with_app_note: "See the destination and route on the map.",
     training_method_without_app: "Find your own way",
@@ -2746,6 +2755,8 @@ function maybeRerouteGpsTraining(point) {
     (result, status) => {
       gpsTrainingRerouteInProgress = false;
       if (!isGpsTrainingActive() || status !== google.maps.DirectionsStatus.OK) return;
+      // 更新した経路で地図の中心やズームを動かさない。
+      directionsRenderer.setOptions({ preserveViewport: true });
       directionsRenderer.setDirections(result);
       setGpsTrainingRouteDistance(result.routes?.[0], latestDestination.location);
       const leg = result.routes?.[0]?.legs?.[0];
@@ -3062,6 +3073,7 @@ function openGpsTrainingMethodDialog(onSelected) {
   const dialog = document.getElementById("training-method-dialog");
   if (!dialog) return;
   gpsTrainingMethodCallback = onSelected;
+  document.getElementById("training-method-survey-only").hidden = IS_TRAINING_DEMO_VIEW;
   dialog.querySelectorAll("[data-i18n]").forEach((element) => {
     element.textContent = t(element.dataset.i18n);
   });
@@ -3388,6 +3400,7 @@ function setGpsTrainingStatus(key, vars = {}) {
 
 
 function clearGpsTrainingMap() {
+  resetGpsTrainingCameraFollow();
   gpsTrainingPolyline?.setMap(null);
   gpsTrainingMarker?.setMap(null);
   gpsTrainingAccuracyCircle?.setMap(null);
@@ -3577,7 +3590,7 @@ function getGpsTrainingMapHeading() {
 
 
 function rotateGpsTrainingMapToHeading(heading) {
-  if (!map || !Number.isFinite(heading) || typeof map.setHeading !== "function") {
+  if (gpsTrainingCameraPaused || !map || !Number.isFinite(heading) || typeof map.setHeading !== "function") {
     return getGpsTrainingMapHeading();
   }
 
@@ -3943,9 +3956,10 @@ function handleGpsTrainingPosition(position) {
 
 
 
-  // 訓練中は現在地を中央へ追従させる。
-  map.panTo(latLng);
-  if (gpsTrainingPoints.length === 1) map.setZoom(Math.max(map.getZoom() || 15, 18));
+  if (!gpsTrainingCameraPaused) {
+    map.panTo(latLng);
+    if (gpsTrainingPoints.length === 1) map.setZoom(Math.max(map.getZoom() || 15, 18));
+  }
   if (gpsTrainingIsDemo) {
     setGpsTrainingStatus("gps_training_demo_recording");
   } else {
@@ -4002,6 +4016,7 @@ function handleGpsTrainingError(error) {
     releaseGpsTrainingWakeLock();
     if (gpsTrainingTimerId !== null) clearInterval(gpsTrainingTimerId);
     gpsTrainingTimerId = null;
+    resetGpsTrainingCameraFollow();
     gpsTrainingStoppedAt = Date.now();
     updateGpsTrainingUI();
   }
@@ -4277,6 +4292,7 @@ function stopGpsTraining() {
   if (gpsTrainingDemoTimerId !== null) clearInterval(gpsTrainingDemoTimerId);
   gpsTrainingDemoTimerId = null;
   stopGpsTrainingOrientation();
+  resetGpsTrainingCameraFollow();
   resetGpsTrainingMapHeading();
   releaseGpsTrainingWakeLock();
   if (gpsTrainingTimerId !== null) clearInterval(gpsTrainingTimerId);
@@ -4387,7 +4403,64 @@ async function uploadGpsTrainingToDatabase(feedback = null) {
     return false;
   }
 }
+function resetGpsTrainingCameraFollow() {
+  clearTimeout(gpsTrainingRecenterTimer);
+  gpsTrainingRecenterTimer = null;
+  gpsTrainingCameraPaused = false;
+  gpsTrainingMapDragging = false;
+  gpsTrainingMapPinching = false;
+  directionsRenderer?.setOptions({ preserveViewport: false });
+}
+
+function setupGpsTrainingCameraFollow() {
+  const isNavigating = () => isGpsTrainingActive() && !isSelfGuidedGpsTraining();
+  const pauseFollow = () => {
+    clearTimeout(gpsTrainingRecenterTimer);
+    gpsTrainingRecenterTimer = null;
+    gpsTrainingCameraPaused = true;
+  };
+  const resumeAfterIdle = () => {
+    if (!isNavigating() || gpsTrainingMapDragging || gpsTrainingMapPinching) return;
+    pauseFollow();
+    gpsTrainingRecenterTimer = setTimeout(() => {
+      gpsTrainingRecenterTimer = null;
+      gpsTrainingCameraPaused = false;
+      if (!isNavigating()) return;
+      const position = gpsTrainingMarker?.getPosition();
+      if (!position) return;
+      map.panTo(position);
+      const mapHeading = rotateGpsTrainingMapToHeading(gpsTrainingDisplayHeading);
+      const markerHeading = getGpsTrainingMarkerScreenHeading(gpsTrainingDisplayHeading, mapHeading);
+      gpsTrainingMarker.setIcon(createGpsTrainingNavigationIcon(markerHeading));
+    }, GPS_TRAINING_RECENTER_DELAY_MS);
+  };
+  map.addListener("dragstart", () => {
+    if (!isNavigating()) return;
+    gpsTrainingMapDragging = true;
+    pauseFollow();
+  });
+  map.addListener("dragend", () => {
+    gpsTrainingMapDragging = false;
+    resumeAfterIdle();
+  });
+  map.getDiv().addEventListener("wheel", resumeAfterIdle, { passive: true });
+  // 2本指ズームの開始・終了でも位置追従の待ち時間を取り直す。
+  map.getDiv().addEventListener("touchstart", (event) => {
+    if (!isNavigating() || event.touches.length < 2) return;
+    gpsTrainingMapPinching = true;
+    pauseFollow();
+  }, { passive: true });
+  const onPinchEnd = (event) => {
+    if (!gpsTrainingMapPinching || event.touches.length >= 2) return;
+    gpsTrainingMapPinching = false;
+    resumeAfterIdle();
+  };
+  map.getDiv().addEventListener("touchend", onPinchEnd, { passive: true });
+  map.getDiv().addEventListener("touchcancel", onPinchEnd, { passive: true });
+}
+
 function setupGpsTraining() {
+  setupGpsTrainingCameraFollow();
   document.addEventListener("visibilitychange", handleGpsTrainingVisibilityChange);
   const finishDialog = document.getElementById("training-self-finish-dialog");
   document.getElementById("training-self-finish-next")?.addEventListener("click", () => finishSelfGuidedTraining("with_app"));
@@ -4398,6 +4471,12 @@ function setupGpsTraining() {
   const methodDialog = document.getElementById("training-method-dialog");
   methodDialog?.querySelectorAll("[data-training-method]").forEach((button) => {
     button.addEventListener("click", () => {
+      if (button.dataset.trainingMethod === "survey_only") {
+        methodDialog.close();
+        gpsTrainingMethodCallback = null;
+        window.trainingSurvey.openSurveyOnly();
+        return;
+      }
       if (!chooseGpsTrainingMethod(button.dataset.trainingMethod)) return;
       methodDialog.close();
       const next = gpsTrainingMethodCallback;

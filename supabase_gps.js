@@ -51,6 +51,23 @@ async function saveGpsTrainingLog(training) {
   }
 }
 
+// GPSログと結び付けず、アンケートのみの回答を送信する。
+async function saveTrainingSurveyOnly(responseId, survey) {
+  await ensureCommunitySession();
+  const client = getCommunitySupabaseClient();
+  const { error } = await client.rpc("save_training_survey_only", {
+    p_response_id: responseId,
+    p_survey_version: survey.version,
+    p_profile: survey.profile,
+    p_tourism_use_intention: survey.answers.tourismUseIntention,
+    p_consent: survey.metadata.consent,
+  });
+  if (error) {
+    if (error.code === "PGRST202") throw new Error("gps_training_setup_required");
+    throw new Error("training_survey_only_save_rejected");
+  }
+}
+
 // 謝金の連絡先。入力値をログや端末の永続領域へ保存しない。
 function isValidGpsTrainingContactEmail(value) {
   return typeof value === "string" && value.length <= 254 && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
