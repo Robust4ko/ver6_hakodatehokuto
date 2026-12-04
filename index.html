@@ -4452,6 +4452,10 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
+#training-survey-preview-action { background: #006fd6; }
+#training-survey-preview-action[hidden],
+body.gps-training-survey-preview .info-area .use-location { display: none; }
+
 #open-google-maps-button[hidden] {
   display: none !important;
 }
@@ -7672,6 +7676,12 @@
       --method-edge: #adcfc1;
       --method-shadow: #c1dbd0;
       --method-text: #405d53;
+      grid-template-columns: clamp(44px, 15vw, 72px) minmax(0, 1fr) 24px;
+    }
+    #training-method-dialog [data-training-method="survey_only"] strong { text-wrap: balance; }
+    :lang(ja) #training-method-dialog [data-training-method="survey_only"] strong {
+      font-size: clamp(.95rem, 4.5vw, 1.5rem);
+      white-space: nowrap;
     }
     #training-method-dialog .training-method-option:active {
       transform: translateY(3px);
@@ -8124,7 +8134,7 @@
         <p data-consent-ja="訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。" data-consent-en="After the drill, tapping Save sends the GPS record and your answers over the internet to the research database (Supabase). You can also skip the survey and save only your GPS record.">訓練終了後に保存ボタンを押すと、GPS記録と回答をインターネット経由で研究用データベース（Supabase）へ送信します。アンケートに答えず、GPS記録だけを保存することもできます。</p>
         <p data-consent-ja="謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。" data-consent-en="After the survey, you may optionally provide an email address if you wish to be contacted about the participation reward. It is used only to contact you about and deliver the reward, and is not made public. You can take part in the drill and survey without providing an email address.">謝金の連絡を希望する方には、アンケート回答後にメールアドレスを任意で入力していただきます。メールアドレスは謝金の連絡・お渡しにのみ使用し、一般公開しません。入力しなくても、訓練やアンケートに参加できます。</p>
         <p data-consent-ja="途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。" data-consent-en="To let you resume later, this browser keeps a draft of your answers and finished GPS record for 24 hours. The draft is cleared after a successful submission or if you discard it from the welcome screen. Your email address is not included in the draft.">途中から再開できるよう、回答と訓練終了後のGPS記録を、このブラウザに24時間一時保存します。送信に成功したときや、最初の画面で途中の記録を削除したときに、この下書きは消えます。メールアドレスは下書きに含まれません。</p>
-        <p data-consent-ja="「アンケートだけ答える」を選ぶ場合は、回答のみを送信します。歩行、GPSの記録、メールアドレスの入力はありません。" data-consent-en="If you choose “Answer the survey only,” we receive only your answers. There is no walk, GPS recording or email entry.">「アンケートだけ答える」を選ぶ場合は、回答のみを送信します。歩行、GPSの記録、メールアドレスの入力はありません。</p>
+        <p data-consent-ja="「アンケートのみ」を選ぶ場合は、地図で避難先と経路の表示例を確認し、アンケートに回答します。歩行やGPSの記録は行わず、メールアドレスの入力もありません。" data-consent-en="If you choose “Answer the survey only,” you view an example destination and route on the map, then answer the survey. There is no walk, GPS recording or email entry.">「アンケートのみ」を選ぶ場合は、地図で避難先と経路の表示例を確認し、アンケートに回答します。歩行やGPSの記録は行わず、メールアドレスの入力もありません。</p>
         <h3 data-consent-ja="個人情報の取扱い" data-consent-en="Privacy and personal data">個人情報の取扱い</h3>
         <p data-consent-ja="取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。" data-consent-en="The research team manages your GPS records and survey answers and uses them within the scope of this study. GPS locations and timestamps may reveal your movements, so these data are handled with care for your privacy. When publishing research findings, we will take care to avoid identifying individuals and will aggregate or process the data as needed.">取得したGPS記録とアンケート回答は、研究担当者が管理し、本研究の目的の範囲で利用します。GPSの位置や時刻から行動が推測される可能性があるため、個人情報に配慮して取り扱います。研究成果を公表する際は、個人が特定されないよう配慮し、必要に応じてデータを集計・加工します。</p>
         <h3 data-consent-ja="参加は任意です" data-consent-en="Participation is voluntary">参加は任意です</h3>
@@ -8172,7 +8182,7 @@
     </button>
     <button id="training-method-survey-only" type="button" class="training-method-option" data-training-method="survey_only" hidden>
       <span class="training-method-icon" aria-hidden="true"><svg viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="6" width="22" height="28" rx="3"/><path d="m14 14 2 2 4-4M14 23l2 2 4-4M24 15h2M24 24h2"/></svg></span>
-      <span class="training-method-copy"><strong data-i18n="training_method_survey_only">アンケートだけ答える</strong><span class="training-method-note" data-i18n="training_method_survey_only_note">歩かずに、津波避難についての質問に答えます。</span></span>
+      <span class="training-method-copy"><strong data-i18n="training_method_survey_only">アンケートのみ</strong><span class="training-method-note" data-i18n="training_method_survey_only_note">避難先と経路の表示を見て、アンケートに進みます。</span></span>
       <span class="training-method-chevron" aria-hidden="true">→</span>
     </button>
     <button id="training-method-back" type="button" data-i18n="training_method_back">前の画面へ</button>
@@ -10533,6 +10543,7 @@
           <button class="use-location" onclick="useCurrentLocation()" data-i18n="btn_use_current">
             現在地から避難
           </button>
+          <button id="training-survey-preview-action" type="button" data-i18n="training_survey_preview_action" hidden>アンケートに進む</button>
           <button id="open-google-maps-button" class="launch-gmap" onclick="launchGoogleMap()" data-i18n="btn_open_gmaps">
             Googleマップで開く
           </button>
@@ -11122,9 +11133,9 @@
  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
- <script src="./supabase_gps.js?v=20261204-survey-only"></script>
- <script src="./map_eva.js?v=20261204-camera"></script>
- <script src="./training_survey.js?v=20261204-survey-only"></script>
+ <script src="./supabase_gps.js?v=20261204-survey-preview"></script>
+ <script src="./map_eva.js?v=20261204-survey-preview"></script>
+ <script src="./training_survey.js?v=20261204-survey-preview"></script>
 
 
 

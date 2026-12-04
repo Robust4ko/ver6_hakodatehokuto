@@ -1,6 +1,7 @@
 // 2026年度の観光客実験用アンケート。
 (() => {
   const VERSION = "2026-11-28.v1";
+  const SURVEY_ONLY_VERSION = "2026-12-04.v2";
   const draftPath = window.location.pathname.replace(/\/index\.html$/, "/");
   const DRAFT_KEY = "nigeroute.training-survey-draft.v1:" + draftPath;
   const DRAFT_LIFETIME_MS = 24 * 60 * 60 * 1000;
@@ -46,12 +47,6 @@
     { id: "destinationClarity", type: "scale", ja: "避難する場所を、迷わず決められた。", en: "I could decide where to evacuate without hesitation.", options: agreement },
     { id: "routeClarity", type: "scale", ja: "どの道を進めばよいか、迷わず判断できた。", en: "I could decide which way to go without hesitation.", options: agreement }
   ];
-  // 歩行を伴わない参加でも、利用意向に同じ選択肢を使う。
-  const tourismUseQuestion = { id: "tourismUseIntention", type: "scale", ja: "観光中に津波が発生したら、アプリを利用したいと思いますか？", en: "Would you want to use the app if a tsunami occurred while you were sightseeing?", options: [
-      choice(1, "利用したいと思わない", "Would not want to use it"), choice(2, "あまり利用したいと思わない", "Probably would not want to use it"),
-      choice(3, "どちらともいえない", "Neither"), choice(4, "やや利用したい", "Probably would want to use it"),
-      choice(5, "利用したい", "Would want to use it")
-    ]};
   const appQuestions = [
     { id: "operationStatus", type: "scale", captions: true, ja: "問題なく操作できましたか？", en: "Could you operate the app?", options: [
       choice("unable", "操作できない", "Unable"),
@@ -71,7 +66,11 @@
       choice(3, "変わらない", "Unchanged"), choice(4, "やや高まった", "Felt somewhat more at ease"),
       choice(5, "安心感が高まった", "Felt more at ease")
     ]},
-    tourismUseQuestion
+    { id: "tourismUseIntention", type: "scale", ja: "観光中に津波が発生したら、アプリを利用したいと思いますか？", en: "Would you want to use the app if a tsunami occurred while you were sightseeing?", options: [
+      choice(1, "利用したいと思わない", "Would not want to use it"), choice(2, "あまり利用したいと思わない", "Probably would not want to use it"),
+      choice(3, "どちらともいえない", "Neither"), choice(4, "やや利用したい", "Probably would want to use it"),
+      choice(5, "利用したい", "Would want to use it")
+    ]}
   ];
   let participantId = null, profile = {}, profileDone = false, trialOrder = 0;
   let trial = null, answers = {}, answered = false, answeredAt = null;
@@ -154,6 +153,11 @@
     if (!restored) return false;
     restoreProfile(draft);
     ({ trial, answers, answered, answeredAt, phase } = finished);
+    if (trial.method === "survey_only" && !trial.previewed) {
+      // 以前の1問だけの下書きは、案内画面を見てから最初の設問へ進める。
+      answered = false; answeredAt = null; phase = "post"; step = 0;
+      return openGpsTrainingSurveyPreview();
+    }
     if (trial.method === "without_app" && answered) openGpsTrainingSelfFinish();
     else openPost();
     return true;
@@ -161,7 +165,6 @@
 
   function questions() {
     if (phase === "profile") return profileQuestions.filter(q => q.id !== "visitExperience" || profile.visitPurpose !== "local");
-    if (trial?.method === "survey_only") return [tourismUseQuestion];
     return trial?.method === "without_app" ? commonQuestions : [...commonQuestions, ...appQuestions];
   }
   function prepareExperience() {
@@ -212,7 +215,10 @@
   function openSurveyOnly() {
     const consent = window.trainingResearchConsent.getRecord();
     if (IS_TRAINING_DEMO_VIEW || !consent || !profileDone) return;
-    beginTrial({ id: crypto.randomUUID(), method: "survey_only", consent });
+    if (trial?.method !== "survey_only") {
+      beginTrial({ id: crypto.randomUUID(), method: "survey_only", consent });
+    }
+    trial.previewed = true;
     openPost();
   }
 
@@ -384,7 +390,8 @@
   function payload(feedback) {
     if (!trial) return null;
     return {
-      version: VERSION, participantId: trial.participantId, trialOrder: trial.order,
+      version: trial.method === "survey_only" ? SURVEY_ONLY_VERSION : VERSION,
+      participantId: trial.participantId, trialOrder: trial.order,
       profile: { ...trial.profile }, answers: feedback?.surveyAnswers ? { ...feedback.surveyAnswers } : { ...answers },
       metadata: { plannedDestination: trial.destination || null, selectedStart: trial.origin || null,
         consent: trial.consent || null, answeredAt }

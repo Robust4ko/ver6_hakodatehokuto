@@ -55,11 +55,11 @@ async function saveGpsTrainingLog(training) {
 async function saveTrainingSurveyOnly(responseId, survey) {
   await ensureCommunitySession();
   const client = getCommunitySupabaseClient();
-  const { error } = await client.rpc("save_training_survey_only", {
+  const { error } = await client.rpc("save_training_survey_only_v2", {
     p_response_id: responseId,
     p_survey_version: survey.version,
     p_profile: survey.profile,
-    p_tourism_use_intention: survey.answers.tourismUseIntention,
+    p_answers: survey.answers,
     p_consent: survey.metadata.consent,
   });
   if (error) {
