@@ -374,7 +374,8 @@
       input.value = "";
       phase = null;
       el("training-feedback-dialog").close();
-      finishGpsTrainingExperience();
+      if (includeAnswers) showTrainingSurveySent();
+      else finishGpsTrainingExperience();
     } else {
       error.textContent = setupRequired
         ? pick("保存先の更新が必要です。研究担当者にお知らせください。入力内容は残っています。", "The database needs an update. Please contact the research team. Your entries are still here.")
@@ -423,6 +424,7 @@
     hasProfile: () => profileDone, isTrialAnswered: () => answered,
     isSaving: () => saving,
     saveDraft, resumeFinishedDraft, refreshDraftEntry,
-    clearSavedDraft: () => clearDraft(participantId)
+    clearSavedDraft: () => clearDraft(participantId),
+    hasAnswers: () => Object.keys(answers).length > 0
   };
 })();

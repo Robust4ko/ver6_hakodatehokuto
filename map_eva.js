@@ -383,6 +383,8 @@ const I18N = {
     training_survey_preview_header: "付近の避難先を確認してみよう",
     training_survey_preview_example_header: "函館の表示例で避難先を確認してみよう",
     training_survey_preview_action: "アンケートに進む",
+    training_survey_sent_title: "送信しました",
+    training_survey_sent_return: "避難マップに戻る",
     training_method_with_app: "アプリで避難",
     training_method_with_app_note: "近くの避難先と経路を地図に表示します。",
     training_method_without_app: "自力で避難",
@@ -702,6 +704,8 @@ const I18N = {
     training_survey_preview_header: "Check where you could evacuate nearby",
     training_survey_preview_example_header: "Explore the Hakodate evacuation example",
     training_survey_preview_action: "Continue to the survey",
+    training_survey_sent_title: "Responses sent",
+    training_survey_sent_return: "Return to the evacuation map",
     training_method_with_app: "Follow the app",
     training_method_with_app_note: "See the destination and route on the map.",
     training_method_without_app: "Find your own way",
@@ -3046,6 +3050,11 @@ function clearGpsTrainingTrialMap() {
   clearGpsTrainingRouteDistance();
 }
 
+function showTrainingSurveySent() {
+  const dialog = document.getElementById("training-survey-sent-dialog");
+  if (!dialog.open) dialog.showModal();
+}
+
 function finishGpsTrainingExperience() {
   gpsTrainingContinuationConsent = null;
   if (gpsTrainingIsDemo) gpsTrainingPoints = [];
@@ -3153,6 +3162,8 @@ async function finishSelfGuidedTraining(nextMethod) {
     setAppMode("training");
     if (IS_TRAINING_DEMO_VIEW) prepareGpsTrainingDemoScenario();
     else useCurrentLocation();
+  } else if (gpsTrainingPoints.length > 0 && window.trainingSurvey?.hasAnswers()) {
+    showTrainingSurveySent();
   } else {
     finishGpsTrainingExperience();
   }
@@ -4559,6 +4570,9 @@ function setupGpsTrainingCameraFollow() {
 function setupGpsTraining() {
   setupGpsTrainingCameraFollow();
   setupGpsTrainingSurveyPreview();
+  const sentDialog = document.getElementById("training-survey-sent-dialog");
+  document.getElementById("training-survey-sent-return")?.addEventListener("click", () => sentDialog.close());
+  sentDialog?.addEventListener("close", finishGpsTrainingExperience);
   document.addEventListener("visibilitychange", handleGpsTrainingVisibilityChange);
   const finishDialog = document.getElementById("training-self-finish-dialog");
   document.getElementById("training-self-finish-next")?.addEventListener("click", () => finishSelfGuidedTraining("with_app"));

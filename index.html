@@ -7527,6 +7527,29 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       max-height: calc(100dvh - 16px); overflow-y: auto;
     }
     #training-feedback-dialog::backdrop { background: rgba(8, 28, 42, .48); backdrop-filter: blur(2px); }
+    #training-survey-sent-dialog {
+      width: min(360px, calc(100% - 32px));
+      box-sizing: border-box;
+      padding: 26px 22px 22px;
+      border: 0;
+      border-radius: 20px;
+      background: #fff;
+      text-align: center;
+      box-shadow: 0 18px 50px rgb(14 35 53 / .25);
+    }
+    #training-survey-sent-dialog::backdrop { background: rgb(13 34 52 / .64); }
+    #training-survey-sent-title { margin: 0 0 18px; color: #174436; font-size: 1.3rem; }
+    #training-survey-sent-return {
+      width: 100%;
+      min-height: 48px;
+      border: 0;
+      border-radius: 12px;
+      background: #00695c;
+      color: #fff;
+      font: inherit;
+      font-weight: 800;
+      cursor: pointer;
+    }
     .training-feedback-card { position: relative; padding: 0 22px 20px; }
     .training-feedback-accent { height: 6px; margin: 0 -22px 17px; background: linear-gradient(90deg,#08a678,#14b8d4); }
     .training-feedback-topline { display:flex; align-items:center; justify-content:space-between; gap:12px; }
@@ -7969,6 +7992,12 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
       <button id="training-feedback-save" type="button" hidden data-i18n="training_feedback_save">記録と回答を保存する</button>
       <button id="training-feedback-skip" type="button" data-i18n="training_feedback_skip">回答せず記録だけ保存</button>
     </div>
+  </dialog>
+
+  <dialog id="training-survey-sent-dialog" aria-labelledby="training-survey-sent-title">
+    <div class="gps-training-arrival-icon" aria-hidden="true">✓</div>
+    <h2 id="training-survey-sent-title" data-i18n="training_survey_sent_title">送信しました</h2>
+    <button id="training-survey-sent-return" type="button" data-i18n="training_survey_sent_return" autofocus>避難マップに戻る</button>
   </dialog>
 
   <!-- 起動時に表示する使い方案内 -->
@@ -11184,8 +11213,8 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261205-survey-email"></script>
- <script src="./map_eva.js?v=20261204-survey-location"></script>
- <script src="./training_survey.js?v=20261205-survey-email"></script>
+ <script src="./map_eva.js?v=20261205-survey-sent"></script>
+ <script src="./training_survey.js?v=20261205-survey-sent"></script>
 
 
 
