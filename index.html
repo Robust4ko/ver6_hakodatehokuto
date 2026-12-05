@@ -457,6 +457,9 @@
       cursor: pointer;
       box-shadow: 0 7px 16px rgba(0, 111, 214, .22);
     }
+    #welcome-dialog[data-experience-only] :is(#welcome-evacuation-start, #welcome-report-start, #welcome-tourism-start, #welcome-start) {
+      display: none;
+    }
     #welcome-start:hover { filter: brightness(.95); }
     #welcome-start:focus-visible { outline: 3px solid #003f7d; outline-offset: 2px; }
     .welcome-reopen-hint { margin: 10px 0 0; color: #6b7c89; font-size: .75rem; text-align: center; }
@@ -8000,8 +8003,8 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
     <button id="training-survey-sent-return" type="button" data-i18n="training_survey_sent_return" autofocus>避難マップに戻る</button>
   </dialog>
 
-  <!-- 起動時に表示する使い方案内 -->
-  <dialog id="welcome-dialog" aria-labelledby="welcome-title">
+  <!-- 通常の起動画面に戻すときは data-startup-experience-only を false にする。 -->
+  <dialog id="welcome-dialog" aria-labelledby="welcome-title" data-startup-experience-only="true">
     <div class="welcome-hero">
       <div class="welcome-logo-mark" aria-hidden="true">
         <img class="welcome-logo-image" src="./evacuation_destination.svg" alt="">
@@ -11213,8 +11216,8 @@ body.gps-training-survey-preview .info-area .use-location { display: none; }
  <script src="./supabase_reports.js?v=20260930-1"></script>
  <script src="./supabase_buildings.js?v=20260910-1"></script>
  <script src="./supabase_gps.js?v=20261205-survey-email"></script>
- <script src="./map_eva.js?v=20261205-survey-sent"></script>
- <script src="./training_survey.js?v=20261205-survey-sent"></script>
+ <script src="./map_eva.js?v=20261205-welcome-experience"></script>
+ <script src="./training_survey.js?v=20261205-welcome-experience"></script>
 
 
 

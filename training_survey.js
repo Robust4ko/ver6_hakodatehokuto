@@ -94,9 +94,11 @@
     const button = el("welcome-training-start");
     const discard = el("training-discard-draft");
     if (!button || !discard) return;
+    const titleKey = el("welcome-dialog")?.hasAttribute("data-experience-only")
+      ? "welcome_experience_title" : "welcome_training_title";
     button.querySelector(".welcome-mode-title").textContent = draft?.finished
       ? pick("アンケートの続きから再開", "Resume the survey")
-      : draft ? pick("避難訓練の準備を再開", "Resume drill setup") : t("welcome_training_title");
+      : draft ? pick("避難訓練の準備を再開", "Resume drill setup") : t(titleKey);
     button.querySelector(".welcome-mode-text").textContent = draft
       ? pick("このブラウザに残っている回答を開きます。", "Open the answers saved in this browser.")
       : t("welcome_training_text");

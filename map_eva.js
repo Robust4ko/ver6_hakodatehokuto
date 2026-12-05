@@ -208,6 +208,7 @@ const I18N = {
     welcome_tourism_title: "観光マップ",
     welcome_tourism_text: "函館の観光地を種類ごとに探せます。",
     welcome_training_title: "避難訓練を始める",
+    welcome_experience_title: "アプリを体験する",
     welcome_training_text: "避難体験・アンケートのみの方もこちら。",
     welcome_start: "地図を開く",
     welcome_reopen_hint: "この案内は右上の「？」からいつでも確認できます。",
@@ -529,6 +530,7 @@ const I18N = {
     welcome_tourism_title: "Tourism map",
     welcome_tourism_text: "Browse major tourist spots in Hakodate by category.",
     welcome_training_title: "Start evacuation training",
+    welcome_experience_title: "Try the app",
     welcome_training_text: "Start a drill or answer the survey only.",
     welcome_start: "Open the map",
     welcome_reopen_hint: "You can open this guide again anytime from the “?” button.",
@@ -971,8 +973,9 @@ function setupWelcomeDialog() {
 
 
 
-  const openDialog = () => {
+  const openDialog = (isStartup = false) => {
     if (dialog.open) return;
+    dialog.toggleAttribute("data-experience-only", isStartup && dialog.dataset.startupExperienceOnly === "true");
     window.trainingSurvey?.refreshDraftEntry();
     if (typeof dialog.showModal === "function") dialog.showModal();
     else dialog.setAttribute("open", "");
@@ -998,7 +1001,7 @@ function setupWelcomeDialog() {
 
 
 
-  helpButton.addEventListener("click", openDialog);
+  helpButton.addEventListener("click", () => openDialog());
   startButton.addEventListener("click", closeDialog);
   evacuationCardButton.addEventListener("click", () => {
     setAppMode("evacuation");
@@ -1016,7 +1019,7 @@ function setupWelcomeDialog() {
     setAppMode("training");
     closeDialog();
   });
-  openDialog();
+  openDialog(true);
 }
 
 
