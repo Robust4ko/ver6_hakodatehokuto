@@ -52,15 +52,16 @@ async function saveGpsTrainingLog(training) {
 }
 
 // GPSログと結び付けず、アンケートのみの回答を送信する。
-async function saveTrainingSurveyOnly(responseId, survey) {
+async function saveTrainingSurveyOnly(responseId, survey, email) {
   await ensureCommunitySession();
   const client = getCommunitySupabaseClient();
-  const { error } = await client.rpc("save_training_survey_only_v2", {
+  const { error } = await client.rpc("save_training_survey_only_v3", {
     p_response_id: responseId,
     p_survey_version: survey.version,
     p_profile: survey.profile,
     p_answers: survey.answers,
     p_consent: survey.metadata.consent,
+    p_email: email,
   });
   if (error) {
     if (error.code === "PGRST202") throw new Error("gps_training_setup_required");

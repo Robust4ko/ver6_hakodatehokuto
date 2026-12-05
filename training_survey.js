@@ -257,13 +257,13 @@
       : surveyOnly ? pick("アンケートのみ", "Survey only")
       : trial?.method === "without_app" ? pick("自力での体験について", "Without app guidance") : pick("アプリ案内での体験について", "With app guidance");
     el("training-feedback-context").hidden = before;
-    el("training-feedback-contact").hidden = !contact || surveyOnly || !!trial?.isDemo;
+    el("training-feedback-contact").hidden = !contact || !!trial?.isDemo;
     const visibleStep = contact ? list.length : Math.min(step + 1, list.length);
     el("training-feedback-progress-text").textContent = visibleStep + "/" + list.length;
     el("training-feedback-progress-bar").style.width = (visibleStep / list.length * 100) + "%";
     options.replaceChildren();
     save.hidden = !contact;
-    skip.hidden = surveyOnly;
+    skip.hidden = surveyOnly && !contact;
     skip.disabled = saving;
     save.disabled = saving;
     el("training-feedback-back").hidden = contact ? false : step === 0;
@@ -273,11 +273,6 @@
     const lead = dialog.querySelector(".training-feedback-card > .training-feedback-lead");
     lead.hidden = true;
     if (contact) {
-      if (surveyOnly) {
-        el("training-feedback-question").textContent = pick("回答は以上です", "All questions answered");
-        save.textContent = pick("回答を保存する", "Save answers");
-        return;
-      }
       el("training-feedback-question").textContent = trial?.isDemo ? pick("回答は以上です", "All questions answered") : pick("謝金の連絡先（任意）", "Reward contact (optional)");
       save.textContent = trial?.isDemo ? pick("回答して終了", "Finish") : pick("回答・連絡先を保存する", "Save answers and contact");
       skip.textContent = trial?.isDemo ? pick("回答せず終了", "Finish without answers") : pick("メールを入力せず回答を保存", "Save answers without an email");
@@ -353,7 +348,7 @@
     let email = null;
     const input = el("training-feedback-email"), error = el("training-feedback-error");
     error.hidden = true;
-    if (includeAnswers && !skipEmail && !surveyOnly) {
+    if (includeAnswers && !skipEmail) {
       email = input.value.trim();
       input.setCustomValidity(isValidGpsTrainingContactEmail(email) ? "" : pick("メールアドレスを正しく入力してください。", "Enter a valid email address."));
       if (!input.reportValidity()) return;
@@ -364,7 +359,7 @@
     let setupRequired = false;
     if (surveyOnly) {
       try {
-        await saveTrainingSurveyOnly(trial.id, payload(feedback));
+        await saveTrainingSurveyOnly(trial.id, payload(feedback), email);
         clearDraft(participantId);
         saved = true;
       } catch (error) {
